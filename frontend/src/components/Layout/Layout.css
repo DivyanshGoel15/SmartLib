@@ -1,0 +1,146 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  min-height: 78px;
+  padding: 12px 6vw;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 28px;
+  background: var(--charcoal);
+  color: var(--cream);
+  border-bottom: 1px solid rgba(243, 239, 231, 0.15);
+}
+
+.brand {
+  color: var(--cream);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 3.5px;
+  white-space: nowrap;
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-left: auto;
+}
+
+.topbar-nav a {
+  color: rgba(243, 239, 231, 0.65);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+
+.topbar-nav a:hover,
+.topbar-nav a.active {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+}
+
+.user-badge {
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-pill {
+  padding: 3px 8px;
+  border: 1px solid rgba(181, 154, 104, 0.45);
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.topbar-btn {
+  padding: 8px 14px;
+  border: 1px solid rgba(243, 239, 231, 0.3);
+  background: transparent;
+  color: var(--cream);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: 0.2s;
+}
+
+.topbar-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.app-main {
+  flex: 1;
+}
+
+.page-footer {
+  width: 100%;
+  padding: 28px 6vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  background: var(--charcoal);
+  color: var(--cream);
+  border-top: 1px solid rgba(243, 239, 231, 0.12);
+}
+
+.page-footer-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.page-footer strong {
+  font-size: 14px;
+  letter-spacing: 3px;
+}
+
+.page-footer span {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.page-footer p {
+  color: rgba(243, 239, 231, 0.55);
+  font-size: 11px;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 14px 5vw;
+    gap: 16px;
+  }
+
+  .topbar-nav {
+    margin-left: 0;
+    width: 100%;
+    gap: 14px;
+  }
+}
