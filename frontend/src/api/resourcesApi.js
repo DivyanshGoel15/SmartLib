@@ -1,4 +1,4 @@
-import apiClient from './client';
+import apiClient from './client.js';
 
 export const ALLOWED_RESOURCE_TYPES = ['Book', 'Equipment'];
 
