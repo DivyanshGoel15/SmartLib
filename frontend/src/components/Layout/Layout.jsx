@@ -1,14 +1,10 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import './Layout.css';
 
-export default function Layout({
-  children,
-  user = null,
-  role = null,
-  isAuthenticated = false,
-  isAdmin = false,
-  onLogout = null
-}) {
+export default function Layout({ children }) {
+  const { user, role, isAuthenticated, isAdmin, logout } = useAuth();
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -35,11 +31,9 @@ export default function Layout({
                 <span>{user.name || user.email || 'Signed-in User'}</span>
                 {role && <span className="role-pill">{role}</span>}
               </span>
-              {typeof onLogout === 'function' && (
-                <button type="button" className="topbar-btn" onClick={onLogout}>
-                  Logout
-                </button>
-              )}
+              <button type="button" className="topbar-btn" onClick={logout}>
+                Logout
+              </button>
             </>
           ) : (
             <NavLink to="/login" className="topbar-btn">
