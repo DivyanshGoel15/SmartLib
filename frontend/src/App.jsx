@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
 import PlaceholderPage from './components/common/PlaceholderPage';
 import { renderResourcesRoutes } from './features/resources/resourcesRoutes';
+import { renderReservationsRoutes } from './features/reservations/reservationsRoutes';
 
 export default function App() {
   return (
@@ -41,16 +42,7 @@ export default function App() {
               }
             />
             {renderResourcesRoutes()}
-            <Route
-              path="/reservations"
-              element={
-                <PlaceholderPage
-                  eyebrow="RESERVATIONS"
-                  title="My Reservations"
-                  description="Reservations route placeholder."
-                />
-              }
-            />
+            {renderReservationsRoutes()}
             <Route
               path="/manage-resources"
               element={
