@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
 import PlaceholderPage from './components/common/PlaceholderPage';
+import { renderResourcesRoutes } from './features/resources/resourcesRoutes';
 
 export default function App() {
   return (
@@ -39,16 +40,7 @@ export default function App() {
                 />
               }
             />
-            <Route
-              path="/resources"
-              element={
-                <PlaceholderPage
-                  eyebrow="RESOURCES"
-                  title="Resources Catalog"
-                  description="Resources catalog route placeholder."
-                />
-              }
-            />
+            {renderResourcesRoutes()}
             <Route
               path="/reservations"
               element={
