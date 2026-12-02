@@ -20,8 +20,17 @@ const { resolveCorsOptions } = require('./utils/corsConfig');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+const corsOptions = resolveCorsOptions();
+if (
+  process.env.NODE_ENV !== 'production' &&
+  Array.isArray(corsOptions.origin) &&
+  !corsOptions.origin.includes('http://localhost:5173')
+) {
+  corsOptions.origin = [...corsOptions.origin, 'http://localhost:5173'];
+}
+
 app.disable('x-powered-by');
-app.use(cors(resolveCorsOptions()));
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
