@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getResources } from '../../api/resourcesApi';
+import { getReservations } from '../../api/reservationsApi';
 import { useAuth } from '../../context/AuthContext';
 import LoadingState from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBanner from '../../components/common/StatusBanner';
+import ReserveModal from '../reservations/ReserveModal';
 import ResourceCard from './ResourceCard';
 import ResourceFilters from './ResourceFilters';
 import './resources.css';
@@ -14,6 +16,7 @@ const DEFAULT_DEPARTMENTS = ['CSE', 'AI & ML', 'ECE', 'Mechanical', 'Civil', 'Ma
 export default function ResourcesCatalogPage() {
   const { isAuthenticated, isAdmin, role } = useAuth();
   const [resources, setResources] = useState([]);
+  const [activeReservations, setActiveReservations] = useState([]);
   const [allDepartments, setAllDepartments] = useState(DEFAULT_DEPARTMENTS);
   const [selectedType, setSelectedType] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
@@ -21,6 +24,7 @@ export default function ResourcesCatalogPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [selectedResource, setSelectedResource] = useState(null);
 
   const loadResources = useCallback(async () => {
     setIsLoading(true);
@@ -52,6 +56,20 @@ export default function ResourcesCatalogPage() {
     }
   }, [selectedType, selectedDepartment, search]);
 
+  const loadActiveReservations = useCallback(async () => {
+    if (!isAuthenticated) {
+      setActiveReservations([]);
+      return;
+    }
+
+    try {
+      const response = await getReservations({ status: 'active' });
+      setActiveReservations(Array.isArray(response?.data) ? response.data : []);
+    } catch {
+      setActiveReservations([]);
+    }
+  }, [isAuthenticated]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       loadResources();
@@ -59,6 +77,10 @@ export default function ResourcesCatalogPage() {
 
     return () => clearTimeout(timer);
   }, [loadResources]);
+
+  useEffect(() => {
+    loadActiveReservations();
+  }, [loadActiveReservations]);
 
   const departments = useMemo(() => {
     return Array.from(
@@ -69,6 +91,14 @@ export default function ResourcesCatalogPage() {
     ).sort((a, b) => a.localeCompare(b));
   }, [allDepartments, resources]);
 
+  const activeResourceIds = useMemo(() => {
+    return new Set(
+      activeReservations.flatMap(item =>
+        [item.resourceId, item.resource].filter(Boolean).map(String)
+      )
+    );
+  }, [activeReservations]);
+
   const canReserve = isAuthenticated && (role === 'student' || role === 'faculty');
 
   const handleResetFilters = () => {
@@ -78,26 +108,15 @@ export default function ResourcesCatalogPage() {
   };
 
   const handleReserveClick = resource => {
-    if (!isAuthenticated) {
-      setFeedback({
-        type: 'info',
-        message: `Sign in to reserve "${resource.name}".`
-      });
-      return;
-    }
+    setSelectedResource(resource);
+  };
 
-    if (!canReserve) {
-      setFeedback({
-        type: 'error',
-        message: 'Only student and faculty accounts can reserve resources.'
-      });
-      return;
-    }
-
+  const handleReservationSuccess = async result => {
     setFeedback({
-      type: 'info',
-      message: `Selected "${resource.name}" for reservation.`
+      type: 'success',
+      message: result?.message || 'Resource reserved successfully.'
     });
+    await Promise.all([loadResources(), loadActiveReservations()]);
   };
 
   return (
@@ -114,7 +133,7 @@ export default function ResourcesCatalogPage() {
 
         <div className="placeholder-links">
           <Link to="/reservations" className="btn-secondary">
-            My Reservations
+            My Reservations ({activeReservations.length}/2 active)
           </Link>
           {isAdmin && (
             <Link to="/manage-resources" className="btn-primary">
@@ -172,16 +191,31 @@ export default function ResourcesCatalogPage() {
         />
       ) : (
         <section className="resources-grid" aria-label="Resources catalog">
-          {resources.map(resource => (
-            <ResourceCard
-              key={resource._id || resource.customId || resource.id}
-              resource={resource}
-              canReserve={canReserve}
-              onReserve={handleReserveClick}
-            />
-          ))}
+          {resources.map(resource => {
+            const candidateIds = [resource.customId, resource.id, resource._id]
+              .filter(Boolean)
+              .map(String);
+            const alreadyReserved = candidateIds.some(id => activeResourceIds.has(id));
+
+            return (
+              <ResourceCard
+                key={resource._id || resource.customId || resource.id}
+                resource={resource}
+                alreadyReserved={alreadyReserved}
+                canReserve={canReserve}
+                onReserve={handleReserveClick}
+              />
+            );
+          })}
         </section>
       )}
+
+      <ReserveModal
+        resource={selectedResource}
+        isOpen={Boolean(selectedResource)}
+        onClose={() => setSelectedResource(null)}
+        onSuccess={handleReservationSuccess}
+      />
     </div>
   );
 }
