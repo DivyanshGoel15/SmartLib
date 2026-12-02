@@ -1,5 +1,6 @@
 import { Route } from 'react-router-dom';
 import ResourcesCatalogPage from './ResourcesCatalogPage';
+import ResourceManagerPage from './ResourceManagerPage';
 
 export const resourcesRoutePaths = {
   catalog: '/resources',
@@ -10,6 +11,10 @@ export const resourcesRoutes = [
   {
     path: resourcesRoutePaths.catalog,
     element: <ResourcesCatalogPage />
+  },
+  {
+    path: resourcesRoutePaths.manage,
+    element: <ResourceManagerPage />
   }
 ];
 

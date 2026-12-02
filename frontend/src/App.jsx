@@ -44,16 +44,6 @@ export default function App() {
             {renderResourcesRoutes()}
             {renderReservationsRoutes()}
             <Route
-              path="/manage-resources"
-              element={
-                <PlaceholderPage
-                  eyebrow="ADMINISTRATION"
-                  title="Resource Management"
-                  description="Resource management route placeholder."
-                />
-              }
-            />
-            <Route
               path="/admin"
               element={
                 <PlaceholderPage
