@@ -104,3 +104,149 @@
 .sl-primary-link:hover {
   background: var(--brown);
 }
+
+/* Shared container & utility styles used by Resources / Reservations modules */
+.smartlib-container {
+  width: min(1180px, 88vw);
+  margin: 0 auto;
+  padding: 56px 0 84px;
+}
+
+.loading-state,
+.empty-state-box {
+  padding: 48px 24px;
+  background: var(--light);
+  border: 1px dashed var(--border);
+  text-align: center;
+}
+
+.loading-state p,
+.empty-state-box p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 8px;
+}
+
+.empty-state-box h3 {
+  font: 400 28px/1.2 var(--serif);
+  color: var(--text);
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  margin-bottom: 24px;
+  background: var(--light);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.status-banner--error {
+  border-left-color: var(--danger);
+  color: #6b2d28;
+  background: #fdf5f4;
+}
+
+.status-banner--success {
+  border-left-color: var(--success);
+  color: #2f4735;
+  background: #f3f8f4;
+}
+
+.status-banner--info {
+  border-left-color: var(--brown);
+  color: var(--text);
+}
+
+.status-banner-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+}
+
+.placeholder-links {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 0;
+  background: var(--charcoal);
+  color: var(--cream);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: background 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brown);
+}
+
+.btn-primary:disabled {
+  background: #d9d4ca;
+  color: #8f887f;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--charcoal);
+  background: var(--cream);
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(154, 81, 75, 0.35);
+  background: #fdf5f4;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--white);
+}

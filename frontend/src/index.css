@@ -1,15 +1,22 @@
 :root {
   --cream: #f3efe7;
   --cream-light: #faf8f3;
+  --light: #faf8f3;
+  --white: #fffdf9;
   --charcoal: #171614;
   --charcoal-soft: #24211e;
   --brown: #5a4636;
   --brown-light: #8c7763;
   --gold: #b59a68;
   --text-dark: #211f1c;
+  --text: #211f1c;
   --text-muted: #746b61;
+  --muted: #746b61;
   --border-dark: rgba(23, 22, 20, 0.14);
+  --border: rgba(23, 22, 20, 0.14);
   --border-light: rgba(243, 239, 231, 0.18);
+  --danger: #9a514b;
+  --success: #526c58;
   --serif: "Playfair Display", Georgia, serif;
   --sans: "DM Sans", Arial, sans-serif;
 }

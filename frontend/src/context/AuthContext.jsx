@@ -148,6 +148,7 @@ export function AuthProvider({ children }) {
 
   const role = normalizeRole(user?.role);
   const isAuthenticated = Boolean(token && user);
+  const isAdmin = role === 'library_admin' || role === 'admin';
 
   const value = useMemo(
     () => ({
@@ -155,12 +156,14 @@ export function AuthProvider({ children }) {
       token,
       role,
       loading,
+      isLoading: loading,
       login,
       register,
       logout,
       isAuthenticated,
+      isAdmin,
     }),
-    [user, token, role, loading, login, register, logout, isAuthenticated]
+    [user, token, role, loading, login, register, logout, isAuthenticated, isAdmin]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
