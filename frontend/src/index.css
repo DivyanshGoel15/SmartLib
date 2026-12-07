@@ -1,0 +1,47 @@
+:root {
+  --cream: #f3efe7;
+  --cream-light: #faf8f3;
+  --charcoal: #171614;
+  --charcoal-soft: #24211e;
+  --brown: #5a4636;
+  --brown-light: #8c7763;
+  --gold: #b59a68;
+  --text-dark: #211f1c;
+  --text-muted: #746b61;
+  --border-dark: rgba(23, 22, 20, 0.14);
+  --border-light: rgba(243, 239, 231, 0.18);
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--cream);
+  color: var(--text-dark);
+  font-family: var(--sans);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
