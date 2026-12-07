@@ -14,51 +14,24 @@ const resourceRoutes = require('./routes/resourceRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const seatRoutes = require('./routes/seatRoutes');
+const { assertAuthConfiguration } = require('./utils/authTokens');
+const { resolveCorsOptions } = require('./utils/corsConfig');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// CORS configuration - support localhost Vite dev, deployed frontend, and env-configured origins
-const DEFAULT_ALLOWED_ORIGINS = [
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'https://smartlib-sjya.onrender.com'
-];
-
-const parseOrigins = (value) => (value || '')
-  .split(',')
-  .map(o => o.trim())
-  .filter(Boolean);
-
-const envOrigins = [
-  ...parseOrigins(process.env.CORS_ORIGINS),
-  ...parseOrigins(process.env.CLIENT_ORIGIN)
-];
-
-const allowAllOrigins =
-  process.env.CORS_ORIGINS === '*' ||
-  process.env.CLIENT_ORIGIN === '*' ||
-  (!process.env.CORS_ORIGINS && !process.env.CLIENT_ORIGIN);
-
-const allowedOrigins = Array.from(new Set([
-  ...DEFAULT_ALLOWED_ORIGINS,
-  ...envOrigins.filter(o => o !== '*')
-]));
-
-const corsOptions = {
-  origin: (origin, callback) => {
-    if (allowAllOrigins || !origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error(`Origin ${origin} not allowed by CORS`));
-  },
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-secret'],
-  credentials: true
-};
-
+app.disable('x-powered-by');
+const corsOptions = resolveCorsOptions({
+  ...process.env,
+  CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || process.env.CORS_ORIGINS
+});
+if (process.env.NODE_ENV !== 'production' && Array.isArray(corsOptions.origin)) {
+  corsOptions.origin = Array.from(new Set([
+    ...corsOptions.origin,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173'
+  ]));
+}
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 app.use(express.json());
@@ -165,6 +138,8 @@ const initDatabase = async () => {
 
 // Start Server
 const startServer = async () => {
+  assertAuthConfiguration();
+
   // Start express server
   const server = app.listen(PORT, () => {
     console.log(`[Server] SmartLib Backend running on port ${PORT}`);
@@ -184,7 +159,7 @@ const startServer = async () => {
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err) => {
-  console.error('[Unhandled Rejection]', err.message);
+  console.error('[Unhandled Rejection]', err.name || 'Error');
 });
 
 // Only start when run directly
