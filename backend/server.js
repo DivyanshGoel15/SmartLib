@@ -18,17 +18,49 @@ const seatRoutes = require('./routes/seatRoutes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// CORS configuration - support localhost, deployed frontend, or any origin
+// CORS configuration - support localhost Vite dev, deployed frontend, and env-configured origins
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'https://smartlib-sjya.onrender.com'
+];
+
+const parseOrigins = (value) => (value || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+
+const envOrigins = [
+  ...parseOrigins(process.env.CORS_ORIGINS),
+  ...parseOrigins(process.env.CLIENT_ORIGIN)
+];
+
+const allowAllOrigins =
+  process.env.CORS_ORIGINS === '*' ||
+  process.env.CLIENT_ORIGIN === '*' ||
+  (!process.env.CORS_ORIGINS && !process.env.CLIENT_ORIGIN);
+
+const allowedOrigins = Array.from(new Set([
+  ...DEFAULT_ALLOWED_ORIGINS,
+  ...envOrigins.filter(o => o !== '*')
+]));
+
 const corsOptions = {
-  origin: process.env.CLIENT_ORIGIN === '*' || !process.env.CLIENT_ORIGIN
-    ? true
-    : process.env.CLIENT_ORIGIN.split(',').map(o => o.trim()),
+  origin: (origin, callback) => {
+    if (allowAllOrigins || !origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-secret'],
   credentials: true
 };
 
 app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
