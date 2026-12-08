@@ -8,6 +8,7 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBanner from '../../components/common/StatusBanner';
 import ReserveModal from '../reservations/ReserveModal';
+import { getAvailabilityMeta, getResourceId } from './resourceUtils';
 import './resources.css';
 
 function formatTimestamp(value) {
@@ -148,36 +149,19 @@ export default function ResourceDetails() {
     );
   }
 
-  const resourceCode = resource.customId || resource.id || resource._id;
-  const hasTotal = resource.totalQuantity !== undefined && resource.totalQuantity !== null;
-  const totalQuantity = hasTotal ? Number(resource.totalQuantity) : null;
-  const hasAvailable =
-    resource.availableQuantity !== undefined && resource.availableQuantity !== null;
-  const availableQuantity = hasAvailable ? Number(resource.availableQuantity) : null;
-  const issuedCopies =
-    hasTotal && hasAvailable ? Math.max(0, totalQuantity - availableQuantity) : null;
-
-  const isAvailable = availableQuantity !== null && availableQuantity > 0;
-  const percentage =
-    totalQuantity && totalQuantity > 0 && availableQuantity !== null
-      ? Math.min(100, Math.max(0, (availableQuantity / totalQuantity) * 100))
-      : 0;
-
-  let statusLabel = 'Unavailable';
-  let statusClass = 'empty';
-  if (!hasAvailable) {
-    statusLabel = 'Availability Unverified';
-    statusClass = 'empty';
-  } else if (availableQuantity === 0) {
-    statusLabel = 'Out of Stock';
-    statusClass = 'empty';
-  } else if (totalQuantity && availableQuantity / totalQuantity <= 0.4) {
-    statusLabel = 'Low Stock';
-    statusClass = 'low';
-  } else {
-    statusLabel = 'Available';
-    statusClass = 'available';
-  }
+  const resourceCode = getResourceId(resource);
+  const {
+    hasTotal,
+    totalQuantity,
+    hasAvailable,
+    availableQuantity,
+    issuedCopies,
+    isAvailable,
+    percentage,
+    progressClass,
+    statusLabel,
+    statusClass
+  } = getAvailabilityMeta(resource);
 
   let buttonLabel = 'Reserve Resource';
   let isReserveDisabled = false;
@@ -284,10 +268,7 @@ export default function ResourceDetails() {
             </strong>
           </div>
           <div className="progress-bar" aria-hidden="true">
-            <div
-              className={`progress ${availableQuantity === 0 ? 'empty' : percentage <= 40 ? 'low' : ''}`}
-              style={{ width: `${percentage}%` }}
-            />
+            <div className={`progress ${progressClass}`} style={{ width: `${percentage}%` }} />
           </div>
         </div>
 

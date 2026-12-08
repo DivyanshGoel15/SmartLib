@@ -114,10 +114,17 @@ const createResource = async (req, res, next) => {
   try {
     const { customId, name, type, department, totalQuantity, availableQuantity } = req.body;
 
-    if (!name || !department || totalQuantity === undefined) {
+    if (typeof name !== 'string' || !name.trim() || typeof department !== 'string' || !department.trim() || totalQuantity === undefined) {
       return res.status(400).json({
         success: false,
         message: 'Name, department, and totalQuantity are required'
+      });
+    }
+
+    if (type !== undefined && typeof type !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Resource type must be a string.'
       });
     }
 
@@ -185,9 +192,24 @@ const updateResource = async (req, res, next) => {
 
     const { name, type, department, totalQuantity, availableQuantity } = req.body;
 
-    if (name !== undefined) resource.name = name.trim();
-    if (type !== undefined) resource.type = type;
-    if (department !== undefined) resource.department = department.trim();
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Resource name must be a non-empty string.'
+      });
+    }
+    if (department !== undefined && (typeof department !== 'string' || !department.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Department must be a non-empty string.'
+      });
+    }
+    if (type !== undefined && typeof type !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Resource type must be a string.'
+      });
+    }
 
     const activeCount = await Reservation.countDocuments({
       status: 'active',

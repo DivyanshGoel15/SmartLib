@@ -8,12 +8,13 @@ import {
   releaseSeat,
 } from '../../api/seatsApi';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import { ACADEMIC_DEPARTMENTS } from '../../constants/library';
 import { useAuth } from '../../context/AuthContext';
 import '../student-portal/StudentDashboard.css';
 import PriorityQueuePanel from './PriorityQueuePanel';
 import SeatGrid from './SeatGrid';
 
-const DEPARTMENTS = ['CSE', 'ECE', 'Mechanical', 'Civil', 'Management'];
+const DEPARTMENTS = ACADEMIC_DEPARTMENTS;
 
 const SEAT_STYLES = `
   .sl-seats-toolbar {

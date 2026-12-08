@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { ACADEMIC_DEPARTMENTS, ACADEMIC_YEARS } from '../../constants/library';
 import { getRoleHomePath, useAuth } from '../../context/AuthContext';
 import './AuthPages.css';
 
-const DEPARTMENTS = ['CSE', 'ECE', 'Mechanical', 'Civil', 'Management'];
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const DEPARTMENTS = ACADEMIC_DEPARTMENTS;
+const YEARS = ACADEMIC_YEARS;
 
 function evaluatePassword(password) {
   const checks = {

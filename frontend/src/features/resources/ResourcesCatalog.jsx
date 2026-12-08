@@ -10,31 +10,31 @@ import StatusBanner from '../../components/common/StatusBanner';
 import ReserveModal from '../reservations/ReserveModal';
 import ResourceCard from './ResourceCard';
 import ResourceFilters from './ResourceFilters';
+import { RESOURCE_DEPARTMENTS } from '../../constants/library';
+import { mergeDepartmentOptions } from './resourceUtils';
 import './resources.css';
-
-const DEFAULT_DEPARTMENTS = ['CSE', 'AI & ML', 'ECE', 'Mechanical', 'Civil', 'Management'];
 
 export default function ResourcesCatalog() {
   const { isAuthenticated, isAdmin, role } = useAuth();
   const [resources, setResources] = useState([]);
   const [activeReservations, setActiveReservations] = useState([]);
   const [reservationsWarning, setReservationsWarning] = useState('');
-  const [allDepartments, setAllDepartments] = useState(DEFAULT_DEPARTMENTS);
+  const [allDepartments, setAllDepartments] = useState(RESOURCE_DEPARTMENTS);
   const [selectedType, setSelectedType] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [search, setSearch] = useState('');
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [selectedResource, setSelectedResource] = useState(null);
 
   const requestCounterRef = useRef(0);
+  const hasLoadedRef = useRef(false);
 
   const loadResources = useCallback(async () => {
     const requestId = ++requestCounterRef.current;
-    if (!hasLoadedOnce) {
+    if (!hasLoadedRef.current) {
       setIsInitialLoading(true);
     } else {
       setIsRefreshing(true);
@@ -51,21 +51,15 @@ export default function ResourcesCatalog() {
 
       const list = Array.isArray(response?.data) ? response.data : [];
       setResources(list);
-      setHasLoadedOnce(true);
+      hasLoadedRef.current = true;
 
       if (selectedType === 'All' && selectedDepartment === 'All' && !search.trim()) {
-        const discovered = Array.from(
-          new Set([
-            ...DEFAULT_DEPARTMENTS,
-            ...list.map(item => item.department).filter(Boolean)
-          ])
-        );
-        setAllDepartments(discovered);
+        setAllDepartments(mergeDepartmentOptions(RESOURCE_DEPARTMENTS, list));
       }
     } catch (err) {
       if (requestId !== requestCounterRef.current) return;
       setError(err?.message || 'Failed to load library resources.');
-      if (!hasLoadedOnce) {
+      if (!hasLoadedRef.current) {
         setResources([]);
       }
     } finally {
@@ -74,7 +68,7 @@ export default function ResourcesCatalog() {
         setIsRefreshing(false);
       }
     }
-  }, [selectedType, selectedDepartment, search, hasLoadedOnce]);
+  }, [selectedType, selectedDepartment, search]);
 
   const loadActiveReservations = useCallback(async () => {
     if (!isAuthenticated) {
@@ -107,14 +101,10 @@ export default function ResourcesCatalog() {
     loadActiveReservations();
   }, [loadActiveReservations]);
 
-  const departments = useMemo(() => {
-    return Array.from(
-      new Set([
-        ...allDepartments,
-        ...resources.map(item => item.department).filter(Boolean)
-      ])
-    ).sort((a, b) => a.localeCompare(b));
-  }, [allDepartments, resources]);
+  const departments = useMemo(
+    () => mergeDepartmentOptions(allDepartments, resources),
+    [allDepartments, resources]
+  );
 
   const activeResourceIds = useMemo(() => {
     return new Set(

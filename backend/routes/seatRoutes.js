@@ -32,8 +32,13 @@ async function resolveQueuedStudent(studentId) {
 
 router.get('/', authenticate, async (req, res, next) => {
     try {
+        if (req.query.department !== undefined && typeof req.query.department !== 'string') {
+            return res.status(400).json({ message: 'Department filter must be a string.' });
+        }
         const filter = {};
-        if (req.query.department) filter.department = req.query.department;
+        if (req.query.department && req.query.department.trim()) {
+            filter.department = req.query.department.trim();
+        }
         const seats = await Seat.find(filter).sort({ seatCode: 1 });
         return res.json(seats);
     } catch (error) {

@@ -24,11 +24,19 @@ const getExamsByDepartment = async (req, res, next) => {
     };
 
     // Optional year filter if passed via query params
-    if (req.query.year) {
-      query.$or = [
-        { year: req.query.year },
-        { year: 'All Years' }
-      ];
+    if (req.query.year !== undefined) {
+      if (typeof req.query.year !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'Year filter must be a string.'
+        });
+      }
+      if (req.query.year.trim()) {
+        query.$or = [
+          { year: req.query.year.trim() },
+          { year: 'All Years' }
+        ];
+      }
     }
 
     // Sort by start date ascending (chronological)
@@ -153,17 +161,24 @@ const createExam = async (req, res, next) => {
     } = req.body;
 
     // Field validations
-    if (!name || !name.trim()) {
+    if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Exam name / subject is required.'
       });
     }
 
-    if (!department || !department.trim()) {
+    if (typeof department !== 'string' || !department.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Department is required.'
+      });
+    }
+
+    if ([year, time, venue, facultyName].some(v => v !== undefined && typeof v !== 'string')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Optional examination fields must be strings.'
       });
     }
 

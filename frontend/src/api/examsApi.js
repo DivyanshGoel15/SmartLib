@@ -1,4 +1,4 @@
-import { get, post, del } from './client';
+import { get, post, del } from './client.js';
 
 /**
  * Fetch examination schedules with optional department, year, and search filters.
@@ -7,20 +7,7 @@ import { get, post, del } from './client';
  * @returns {Promise<{ success: boolean, count: number, data: Object[] }>}
  */
 export function getExams({ department = '', year = '', search = '' } = {}) {
-  const params = new URLSearchParams();
-
-  if (department && String(department).trim()) {
-    params.set('department', String(department).trim());
-  }
-  if (year && String(year).trim()) {
-    params.set('year', String(year).trim());
-  }
-  if (search && String(search).trim()) {
-    params.set('search', String(search).trim());
-  }
-
-  const query = params.toString();
-  return get(`/exams${query ? `?${query}` : ''}`);
+  return get('/exams', { params: { department, year, search } });
 }
 
 /**
@@ -31,14 +18,9 @@ export function getExams({ department = '', year = '', search = '' } = {}) {
  * @returns {Promise<{ success: boolean, count: number, data: Object[] }>}
  */
 export function getExamsByDepartment(dept, year = '') {
-  const params = new URLSearchParams();
-
-  if (year && String(year).trim()) {
-    params.set('year', String(year).trim());
-  }
-
-  const query = params.toString();
-  return get(`/exams/department/${encodeURIComponent(dept)}${query ? `?${query}` : ''}`);
+  return get(`/exams/department/${encodeURIComponent(dept)}`, {
+    params: { year },
+  });
 }
 
 /**

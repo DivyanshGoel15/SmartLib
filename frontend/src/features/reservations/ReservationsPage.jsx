@@ -23,7 +23,6 @@ export default function ReservationsPage() {
   const [activeTab, setActiveTab] = useState('active');
   const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [returningId, setReturningId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -33,6 +32,7 @@ export default function ReservationsPage() {
   const [confirmError, setConfirmError] = useState('');
 
   const requestCounterRef = useRef(0);
+  const hasLoadedRef = useRef(false);
 
   const loadReservations = useCallback(async () => {
     if (!isAuthenticated) {
@@ -41,7 +41,7 @@ export default function ReservationsPage() {
     }
 
     const requestId = ++requestCounterRef.current;
-    if (!hasLoadedOnce) {
+    if (!hasLoadedRef.current) {
       setIsInitialLoading(true);
     } else {
       setIsRefreshing(true);
@@ -52,7 +52,7 @@ export default function ReservationsPage() {
       const response = await getReservations();
       if (requestId !== requestCounterRef.current) return;
       setReservations(Array.isArray(response?.data) ? response.data : []);
-      setHasLoadedOnce(true);
+      hasLoadedRef.current = true;
     } catch (err) {
       if (requestId !== requestCounterRef.current) return;
       const message =
@@ -60,7 +60,7 @@ export default function ReservationsPage() {
           ? 'Your session has expired. Please sign in again to view your reservations.'
           : err?.message || 'Failed to load reservations.';
       setError(message);
-      if (!hasLoadedOnce) {
+      if (!hasLoadedRef.current) {
         setReservations([]);
       }
     } finally {
@@ -69,7 +69,7 @@ export default function ReservationsPage() {
         setIsRefreshing(false);
       }
     }
-  }, [isAuthenticated, hasLoadedOnce]);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     loadReservations();

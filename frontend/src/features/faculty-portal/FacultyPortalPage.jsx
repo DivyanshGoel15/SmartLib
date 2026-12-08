@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createExam, deleteExam, getExams } from '../../api/examsApi';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import Loader from '../../components/common/Loader';
+import { ACADEMIC_DEPARTMENTS, EXAM_YEARS } from '../../constants/library';
 import { useAuth } from '../../context/AuthContext';
 import '../student-portal/StudentDashboard.css';
 import AddExamModal from './AddExamModal';
 
-const DEPARTMENTS = ['CSE', 'ECE', 'Mechanical', 'Civil', 'Management'];
-const YEARS = ['All Years', '1st Year', '2nd Year', '3rd Year', '4th Year'];
+const DEPARTMENTS = ACADEMIC_DEPARTMENTS;
+const YEARS = EXAM_YEARS;
 
 const FACULTY_STYLES = `
   .sl-faculty-toolbar {

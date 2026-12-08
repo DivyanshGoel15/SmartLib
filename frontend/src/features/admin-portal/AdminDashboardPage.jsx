@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createStudent, deleteStudent, getStudents } from '../../api/usersApi';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import { ACADEMIC_DEPARTMENTS } from '../../constants/library';
 import { useAuth } from '../../context/AuthContext';
 import '../student-portal/StudentDashboard.css';
 import AddStudentModal from './AddStudentModal';
 import StudentDirectory from './StudentDirectory';
 
-const DEPARTMENTS = ['CSE', 'ECE', 'Mechanical', 'Civil', 'Management'];
+const DEPARTMENTS = ACADEMIC_DEPARTMENTS;
 
 const ADMIN_STYLES = `
   .sl-admin-toolbar {

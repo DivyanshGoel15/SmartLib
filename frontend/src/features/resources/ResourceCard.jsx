@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { getAvailabilityMeta, getResourceId } from './resourceUtils';
 
 export default function ResourceCard({
   resource,
@@ -7,25 +8,17 @@ export default function ResourceCard({
   isAuthenticated = true,
   onReserve = null
 }) {
-  const hasTotal = resource.totalQuantity !== undefined && resource.totalQuantity !== null;
-  const totalQuantity = hasTotal ? Number(resource.totalQuantity) : null;
-  const hasAvailable = resource.availableQuantity !== undefined && resource.availableQuantity !== null;
-  const availableQuantity = hasAvailable ? Number(resource.availableQuantity) : null;
+  const {
+    hasTotal,
+    totalQuantity,
+    hasAvailable,
+    availableQuantity,
+    isAvailable,
+    percentage,
+    progressClass
+  } = getAvailabilityMeta(resource);
 
-  const percentage =
-    totalQuantity && totalQuantity > 0 && availableQuantity !== null
-      ? Math.min(100, Math.max(0, (availableQuantity / totalQuantity) * 100))
-      : 0;
-
-  let progressClass = '';
-  if (availableQuantity === 0) {
-    progressClass = 'empty';
-  } else if (percentage <= 40) {
-    progressClass = 'low';
-  }
-
-  const isAvailable = availableQuantity !== null && availableQuantity > 0;
-  const resourceCode = resource.customId || resource.id || resource._id;
+  const resourceCode = getResourceId(resource);
   const detailsPath = resourceCode ? `/resources/${encodeURIComponent(String(resourceCode))}` : null;
 
   let buttonLabel = 'Reserve Resource';

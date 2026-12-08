@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createExam } from '../../api/examsApi';
+import { ACADEMIC_DEPARTMENTS, EXAM_YEARS } from '../../constants/library';
 import { useAuth } from '../../context/AuthContext';
 
-const STANDARD_DEPARTMENTS = ['CSE', 'ECE', 'Mechanical', 'Civil', 'Management'];
-const YEARS = ['All Years', '1st Year', '2nd Year', '3rd Year', '4th Year'];
+const STANDARD_DEPARTMENTS = ACADEMIC_DEPARTMENTS;
+const YEARS = EXAM_YEARS;
 
 function buildInitialForm(user) {
   return {
@@ -37,22 +38,26 @@ export default function AddExamModal({
   const [form, setForm] = useState(() => buildInitialForm(user));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setForm(buildInitialForm(user));
+    setError('');
+  }, [isOpen, user]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
 
-    setForm(buildInitialForm(user));
-    setError('');
-
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !submitting) {
+      if (event.key === 'Escape' && !submittingRef.current) {
         onClose?.();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, submitting, user]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -98,6 +103,7 @@ export default function AddExamModal({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const payload = {
@@ -118,6 +124,7 @@ export default function AddExamModal({
     } catch (err) {
       setError(err?.message || 'Failed to schedule examination. Please try again.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

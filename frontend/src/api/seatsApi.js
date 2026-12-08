@@ -1,4 +1,4 @@
-import { get, post, put, del } from './client';
+import { get, post, put, del } from './client.js';
 
 /**
  * Fetch library seats, optionally filtered by department.
@@ -7,14 +7,7 @@ import { get, post, put, del } from './client';
  * @returns {Promise<Object[]>} Raw array of Seat objects
  */
 export function getSeats(department = '') {
-  const params = new URLSearchParams();
-
-  if (department && String(department).trim()) {
-    params.set('department', String(department).trim());
-  }
-
-  const query = params.toString();
-  return get(`/seats${query ? `?${query}` : ''}`);
+  return get('/seats', { params: { department } });
 }
 
 /**

@@ -14,9 +14,9 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBanner from '../../components/common/StatusBanner';
 import ConfirmActionModal from '../reservations/components/ConfirmActionModal';
 import ResourceFilters from './ResourceFilters';
+import { RESOURCE_DEPARTMENTS } from '../../constants/library';
+import { getAvailabilityMeta, getResourceId, mergeDepartmentOptions } from './resourceUtils';
 import './resources.css';
-
-const DEFAULT_DEPARTMENTS = ['CSE', 'AI & ML', 'ECE', 'Mechanical', 'Civil', 'Management'];
 
 const EMPTY_FORM = {
   name: '',
@@ -36,13 +36,12 @@ function parseWholeNumberInput(rawValue) {
 export default function ResourceManager() {
   const { user, isAuthenticated, isAdmin, isLoading: isAuthLoading } = useAuth();
   const [resources, setResources] = useState([]);
-  const [allDepartments, setAllDepartments] = useState(DEFAULT_DEPARTMENTS);
+  const [allDepartments, setAllDepartments] = useState(RESOURCE_DEPARTMENTS);
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
 
@@ -57,12 +56,13 @@ export default function ResourceManager() {
   const [deletingId, setDeletingId] = useState(null);
 
   const requestCounterRef = useRef(0);
+  const hasLoadedRef = useRef(false);
 
   const loadResources = useCallback(async () => {
     if (!isAuthenticated || !isAdmin) return;
     const requestId = ++requestCounterRef.current;
 
-    if (!hasLoadedOnce) {
+    if (!hasLoadedRef.current) {
       setIsInitialLoading(true);
     } else {
       setIsRefreshing(true);
@@ -79,19 +79,15 @@ export default function ResourceManager() {
 
       const list = Array.isArray(response?.data) ? response.data : [];
       setResources(list);
-      setHasLoadedOnce(true);
+      hasLoadedRef.current = true;
 
       if (selectedType === 'All' && selectedDepartment === 'All' && !search.trim()) {
-        setAllDepartments(
-          Array.from(
-            new Set([...DEFAULT_DEPARTMENTS, ...list.map(item => item.department).filter(Boolean)])
-          )
-        );
+        setAllDepartments(mergeDepartmentOptions(RESOURCE_DEPARTMENTS, list));
       }
     } catch (err) {
       if (requestId !== requestCounterRef.current) return;
       setError(err?.message || 'Failed to load resources.');
-      if (!hasLoadedOnce) {
+      if (!hasLoadedRef.current) {
         setResources([]);
       }
     } finally {
@@ -100,7 +96,7 @@ export default function ResourceManager() {
         setIsRefreshing(false);
       }
     }
-  }, [isAuthenticated, isAdmin, selectedType, selectedDepartment, search, hasLoadedOnce]);
+  }, [isAuthenticated, isAdmin, selectedType, selectedDepartment, search]);
 
   useEffect(() => {
     if (!isAuthenticated || !isAdmin) return undefined;
@@ -123,11 +119,10 @@ export default function ResourceManager() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isModalOpen, isSubmitting]);
 
-  const departments = useMemo(() => {
-    return Array.from(
-      new Set([...allDepartments, ...resources.map(item => item.department).filter(Boolean)])
-    ).sort((a, b) => a.localeCompare(b));
-  }, [allDepartments, resources]);
+  const departments = useMemo(
+    () => mergeDepartmentOptions(allDepartments, resources),
+    [allDepartments, resources]
+  );
 
   const stats = useMemo(() => {
     const totalTypes = resources.length;
@@ -448,20 +443,17 @@ export default function ResourceManager() {
             </thead>
             <tbody>
               {resources.map(resource => {
-                const resourceId = resource.customId || resource.id || resource._id;
-                const total = Number(resource.totalQuantity ?? 0);
-                const available = Number(resource.availableQuantity ?? 0);
-                const issued = Math.max(0, total - available);
-
-                let statusLabel = 'Available';
-                let statusClass = 'available';
-                if (available === 0) {
-                  statusLabel = 'Out of Stock';
-                  statusClass = 'empty';
-                } else if (total > 0 && available / total <= 0.4) {
-                  statusLabel = 'Low Stock';
-                  statusClass = 'low';
-                }
+                const resourceId = getResourceId(resource);
+                const {
+                  totalQuantity,
+                  availableQuantity,
+                  issuedCopies,
+                  statusLabel,
+                  statusClass
+                } = getAvailabilityMeta(resource);
+                const total = totalQuantity ?? 0;
+                const available = availableQuantity ?? 0;
+                const issued = issuedCopies ?? 0;
 
                 const isDeleting = deletingId === resourceId;
 

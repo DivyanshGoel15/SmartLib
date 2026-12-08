@@ -38,12 +38,13 @@ The backend is organized into routes, controllers, models, middleware, configura
 
 | Technology | Role |
 |---|---|
-| HTML, CSS, JavaScript | Browser-based user interface |
+| React 18, Vite, React Router | Modern single-page frontend application (`frontend/`) |
+| HTML, CSS, JavaScript | Legacy static portal pages (`backend/public/` & root portals) |
 | Node.js | JavaScript runtime for the backend |
 | Express.js | HTTP server, routing, and middleware |
 | MongoDB | Document database |
 | Mongoose | MongoDB models, schema validation, and queries |
-| npm | Dependency and script management |
+| `node --test` | Automated unit, integration, security, and E2E tests |
 | Git and GitHub | Version control and collaboration |
 
 Authentication-related packages and mechanisms should be confirmed against the current `package.json` and source files before changing or documenting them.
@@ -153,17 +154,28 @@ Run installation only in directories that actually contain a `package.json`.
 
 ## Environment Configuration
 
-Create a `.env` file in the directory from which the application loads environment variables. The exact variable names must match the code in `backend/config/db.js`, `backend/server.js`, and any authentication configuration.
+### Backend (`backend/.env`)
 
-A typical configuration may look like this:
+Copy `backend/.env.example` to `backend/.env` and configure:
 
 ```env
 PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=replace_with_a_strong_random_secret
+MONGO_URI=your_mongodb_connection_string
+CLIENT_ORIGIN=http://localhost:5173
+JWT_SECRET=replace_with_a_strong_32_byte_secret
+ADMIN_SECRET=replace_with_admin_secret
+FACULTY_REGISTRATION_SECRET=replace_with_faculty_onboarding_secret
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017/smartlib_test
 ```
 
-These are illustrative names, not a guarantee that every variable is named exactly this way in the current code. Check the source before running the app.
+### Frontend (`frontend/.env`)
+
+Copy `frontend/.env.example` to `frontend/.env`:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+VITE_APP_NAME=SmartLib
+```
 
 ### Important security notes
 
@@ -175,21 +187,30 @@ These are illustrative names, not a guarantee that every variable is named exact
 
 ## Running the Application
 
-Check the `scripts` section in the applicable `package.json` and use the command defined by the project. Common examples are:
+### Start Backend & React Frontend
 
-```bash
-npm start
-```
+1. **Backend API (`http://localhost:5000`)**:
+   ```bash
+   cd backend
+   npm install
+   npm start
+   ```
+2. **React + Vite Frontend (`http://localhost:5173`)**:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+3. **Production Frontend Build**:
+   ```bash
+   cd frontend
+   npm run build
+   ```
 
-or:
+### Authentication & API Communication Flow
 
-```bash
-npm run dev
-```
-
-If the backend is started from its own directory, run the command there. When the server starts, verify the terminal output and confirm that the database connection succeeds.
-
-The frontend may be opened or served according to the existing project setup. Do not assume a particular frontend development server or port without checking the repository configuration.
+- `frontend/src/api/client.js` reads `VITE_API_BASE_URL`, attaches `Authorization: Bearer <token>` from `sessionStorage.getItem('smartlibToken')`, normalizes backend errors into `ApiError`, and triggers `smartlib:unauthorized` on HTTP `401`.
+- `frontend/src/context/AuthContext.jsx` restores sessions via `GET /api/auth/me` and enforces role-based routing via `ProtectedRoute.jsx` (`student`, `faculty`, `library_admin`, `admin`).
 
 ## Backend Overview
 
