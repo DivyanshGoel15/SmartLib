@@ -148,9 +148,14 @@ describe('Anvi Frontend API Client & Feature API Modules', () => {
       assert.equal(calls[2].url, 'http://localhost:5000/api/reservations/RSV101/return');
       assert.equal(calls[2].method, 'POST');
 
-      await reservationsApi.deleteReservation('RSV101');
+      await reservationsApi.cancelReservation('RSV101');
       assert.equal(calls[3].url, 'http://localhost:5000/api/reservations/RSV101');
-      assert.equal(calls[3].method, 'DELETE');
+      assert.equal(calls[3].method, 'PATCH');
+      assert.deepEqual(calls[3].body, { status: 'cancelled' });
+
+      await reservationsApi.deleteReservation('RSV101');
+      assert.equal(calls[4].url, 'http://localhost:5000/api/reservations/RSV101');
+      assert.equal(calls[4].method, 'DELETE');
     } finally {
       globalThis.fetch = origFetch;
       globalThis.sessionStorage = origSessionStorage;

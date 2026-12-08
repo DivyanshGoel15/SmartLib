@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ReservationsPage from './ReservationsPage';
+import ReservationsPage from '../../pages/reservations/ReservationsPage';
 
 export const reservationsRoutePaths = {
   reservations: '/reservations',

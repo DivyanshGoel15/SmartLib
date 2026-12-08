@@ -179,6 +179,20 @@
   font: 400 24px / 1.2 var(--serif);
 }
 
+.reservation-resource-link {
+  color: inherit;
+  transition: color 0.2s;
+}
+
+.reservation-resource-link:hover {
+  color: var(--brown);
+  text-decoration: underline;
+}
+
+.reservations-error-wrap {
+  margin-bottom: 20px;
+}
+
 .reservation-info {
   margin-bottom: 20px;
   color: var(--muted);
@@ -198,7 +212,16 @@
 .reservation-card-actions {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.reservation-card-actions .return-btn {
+  flex: 1 1 160px;
+}
+
+.reservation-cancel-btn {
+  height: 42px;
 }
 
 .return-btn {

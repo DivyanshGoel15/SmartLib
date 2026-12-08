@@ -1,33 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  cancelReservation,
   deleteReservation,
   getReservations,
   returnReservation
 } from '../../api/reservationsApi';
+import { getResourceById } from '../../api/resourcesApi';
 import { useAuth } from '../../context/AuthContext';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBanner from '../../components/common/StatusBanner';
 import EmptyState from '../../components/common/EmptyState';
-import ReservationList from './ReservationList';
+import ErrorMessage from '../../components/common/ErrorMessage';
+import ReservationTabs from './ReservationTabs';
+import ReservationsList from './ReservationsList';
+import ConfirmActionModal from './components/ConfirmActionModal';
 import './reservations.css';
-
-const STATUS_TABS = [
-  { id: 'active', label: 'Active' },
-  { id: 'returned', label: 'Returned' },
-  { id: 'cancelled', label: 'Cancelled' },
-  { id: 'all', label: 'All' }
-];
 
 export default function ReservationsPage() {
   const { user, isAuthenticated, isLoading: isAuthLoading, isAdmin } = useAuth();
   const [reservations, setReservations] = useState([]);
   const [activeTab, setActiveTab] = useState('active');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [returningId, setReturningId] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [confirmError, setConfirmError] = useState('');
+
+  const requestCounterRef = useRef(0);
 
   const loadReservations = useCallback(async () => {
     if (!isAuthenticated) {
@@ -35,18 +40,36 @@ export default function ReservationsPage() {
       return;
     }
 
-    setIsLoading(true);
+    const requestId = ++requestCounterRef.current;
+    if (!hasLoadedOnce) {
+      setIsInitialLoading(true);
+    } else {
+      setIsRefreshing(true);
+    }
     setError('');
+
     try {
       const response = await getReservations();
+      if (requestId !== requestCounterRef.current) return;
       setReservations(Array.isArray(response?.data) ? response.data : []);
+      setHasLoadedOnce(true);
     } catch (err) {
-      setError(err?.message || 'Failed to load reservations.');
-      setReservations([]);
+      if (requestId !== requestCounterRef.current) return;
+      const message =
+        err?.status === 401
+          ? 'Your session has expired. Please sign in again to view your reservations.'
+          : err?.message || 'Failed to load reservations.';
+      setError(message);
+      if (!hasLoadedOnce) {
+        setReservations([]);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === requestCounterRef.current) {
+        setIsInitialLoading(false);
+        setIsRefreshing(false);
+      }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, hasLoadedOnce]);
 
   useEffect(() => {
     loadReservations();
@@ -69,43 +92,98 @@ export default function ReservationsPage() {
     return reservations.filter(item => String(item.status).toLowerCase() === activeTab);
   }, [reservations, activeTab]);
 
-  const handleReturn = async reservation => {
-    const reservationId = reservation.customId || reservation.id || reservation._id;
-    setReturningId(reservationId);
-    setError('');
-    setFeedback(null);
-
+  const refreshResourceAvailabilitySummary = async resourceId => {
+    if (!resourceId) return '';
     try {
-      const result = await returnReservation(reservationId);
-      setFeedback({
-        type: 'success',
-        message: result?.message || `${reservation.resourceName} returned successfully.`
-      });
-      await loadReservations();
-    } catch (err) {
-      setError(err?.message || 'Unable to return reservation.');
-    } finally {
-      setReturningId(null);
+      const res = await getResourceById(resourceId);
+      const updated = res?.data;
+      if (
+        updated &&
+        updated.availableQuantity !== undefined &&
+        updated.totalQuantity !== undefined
+      ) {
+        return ` Updated availability: ${updated.availableQuantity}/${updated.totalQuantity} copies.`;
+      }
+    } catch {
+      // Ignore background resource availability fetch errors so reservation workflow succeeds cleanly
     }
+    return '';
   };
 
-  const handleDelete = async reservation => {
+  const openConfirmAction = (type, reservation) => {
+    setConfirmError('');
+    setPendingAction({ type, reservation });
+  };
+
+  const closeConfirmAction = () => {
+    if (returningId || cancellingId || deletingId) return;
+    setPendingAction(null);
+    setConfirmError('');
+  };
+
+  const executePendingAction = async () => {
+    if (!pendingAction) return;
+    const { type, reservation } = pendingAction;
     const reservationId = reservation.customId || reservation.id || reservation._id;
-    setDeletingId(reservationId);
+    const resourceRef = reservation.resourceId || reservation.resource;
+
+    setConfirmError('');
     setError('');
     setFeedback(null);
 
-    try {
-      const result = await deleteReservation(reservationId);
-      setFeedback({
-        type: 'success',
-        message: result?.message || 'Reservation record deleted.'
-      });
-      await loadReservations();
-    } catch (err) {
-      setError(err?.message || 'Unable to delete reservation.');
-    } finally {
-      setDeletingId(null);
+    if (type === 'return') {
+      setReturningId(reservationId);
+      try {
+        const result = await returnReservation(reservationId);
+        await loadReservations();
+        const availabilityNote = await refreshResourceAvailabilitySummary(resourceRef);
+        setFeedback({
+          type: 'success',
+          message: `${result?.message || `${reservation.resourceName} returned successfully.`}${availabilityNote}`
+        });
+        setPendingAction(null);
+      } catch (err) {
+        setConfirmError(err?.message || 'Unable to return reservation.');
+      } finally {
+        setReturningId(null);
+      }
+      return;
+    }
+
+    if (type === 'cancel') {
+      setCancellingId(reservationId);
+      try {
+        const result = await cancelReservation(reservationId);
+        await loadReservations();
+        const availabilityNote = await refreshResourceAvailabilitySummary(resourceRef);
+        setFeedback({
+          type: 'success',
+          message: `${result?.message || `${reservation.resourceName} reservation cancelled.`}${availabilityNote}`
+        });
+        setPendingAction(null);
+      } catch (err) {
+        setConfirmError(err?.message || 'Unable to cancel reservation.');
+      } finally {
+        setCancellingId(null);
+      }
+      return;
+    }
+
+    if (type === 'delete') {
+      setDeletingId(reservationId);
+      try {
+        const result = await deleteReservation(reservationId);
+        await loadReservations();
+        setFeedback({
+          type: 'success',
+          message: result?.message || 'Reservation record deleted.'
+        });
+        setPendingAction(null);
+      } catch (err) {
+        setConfirmError(err?.message || 'Unable to delete reservation.');
+      } finally {
+        setDeletingId(null);
+      }
     }
   };
 
@@ -137,6 +215,38 @@ export default function ReservationsPage() {
       </div>
     );
   }
+
+  const confirmConfig = (() => {
+    if (!pendingAction) return null;
+    const { type, reservation } = pendingAction;
+    if (type === 'return') {
+      return {
+        eyebrow: 'RETURN RESOURCE',
+        title: `Return ${reservation.resourceName}?`,
+        message: 'Confirming this return will mark the reservation as returned and restore the copy to catalog inventory.',
+        confirmLabel: 'Confirm Return',
+        confirmVariant: 'primary'
+      };
+    }
+    if (type === 'cancel') {
+      return {
+        eyebrow: 'CANCEL RESERVATION',
+        title: `Cancel ${reservation.resourceName}?`,
+        message: 'Cancelling this active reservation will release your hold and restore availability in the catalog.',
+        confirmLabel: 'Confirm Cancel',
+        confirmVariant: 'danger'
+      };
+    }
+    return {
+      eyebrow: 'REMOVE HISTORY RECORD',
+      title: `Remove ${reservation.resourceName} record?`,
+      message: 'This will permanently remove the completed reservation record from your history.',
+      confirmLabel: 'Remove Record',
+      confirmVariant: 'danger'
+    };
+  })();
+
+  const isConfirmBusy = Boolean(returningId || cancellingId || deletingId);
 
   return (
     <div className="smartlib-container">
@@ -187,53 +297,61 @@ export default function ReservationsPage() {
       )}
 
       {error && (
-        <StatusBanner type="error" message={error} onClose={() => setError('')} />
+        <div className="reservations-error-wrap">
+          <ErrorMessage message={error} onRetry={loadReservations} />
+        </div>
       )}
 
       <div className="reservations-toolbar">
-        <div className="reservation-tabs" role="tablist" aria-label="Reservation status filter">
-          {STATUS_TABS.map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`reservation-tab ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label} ({counts[tab.id] ?? 0})
-            </button>
-          ))}
-        </div>
+        <ReservationTabs activeTab={activeTab} counts={counts} onChange={setActiveTab} />
 
         <button
           type="button"
           className="btn-secondary"
           onClick={loadReservations}
-          disabled={isLoading}
+          disabled={isInitialLoading || isRefreshing}
         >
-          Refresh
+          {isRefreshing ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
 
-      <ReservationList
-        reservations={filteredReservations}
-        isLoading={isLoading}
-        returningId={returningId}
-        deletingId={deletingId}
-        onReturn={handleReturn}
-        onDelete={handleDelete}
-        emptyTitle={
-          activeTab === 'active'
-            ? 'No active reservations'
-            : `No ${activeTab === 'all' ? '' : `${activeTab} `}reservations`
-        }
-        emptyDescription={
-          activeTab === 'active'
-            ? 'You do not have any active resource reservations right now.'
-            : 'No reservations match this status tab.'
-        }
-      />
+      {error && reservations.length === 0 && !isInitialLoading ? null : (
+        <ReservationsList
+          reservations={filteredReservations}
+          isLoading={isInitialLoading}
+          returningId={returningId}
+          cancellingId={cancellingId}
+          deletingId={deletingId}
+          onReturn={reservation => openConfirmAction('return', reservation)}
+          onCancel={reservation => openConfirmAction('cancel', reservation)}
+          onDelete={reservation => openConfirmAction('delete', reservation)}
+          emptyTitle={
+            activeTab === 'active'
+              ? 'No active reservations'
+              : `No ${activeTab === 'all' ? '' : `${activeTab} `}reservations`
+          }
+          emptyDescription={
+            activeTab === 'active'
+              ? 'You do not have any active resource reservations right now.'
+              : 'No reservations match this status tab.'
+          }
+        />
+      )}
+
+      {confirmConfig && (
+        <ConfirmActionModal
+          isOpen={Boolean(pendingAction)}
+          eyebrow={confirmConfig.eyebrow}
+          title={confirmConfig.title}
+          message={confirmConfig.message}
+          confirmLabel={confirmConfig.confirmLabel}
+          confirmVariant={confirmConfig.confirmVariant}
+          isBusy={isConfirmBusy}
+          error={confirmError}
+          onConfirm={executePendingAction}
+          onClose={closeConfirmAction}
+        />
+      )}
     </div>
   );
 }

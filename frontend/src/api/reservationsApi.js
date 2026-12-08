@@ -41,6 +41,15 @@ export async function returnReservation(id) {
   return apiClient.post(`/reservations/${encodeURIComponent(String(id))}/return`);
 }
 
+export async function cancelReservation(id) {
+  if (!id) {
+    throw new Error('Reservation ID is required.');
+  }
+  return apiClient.patch(`/reservations/${encodeURIComponent(String(id))}`, {
+    status: 'cancelled'
+  });
+}
+
 export async function deleteReservation(id) {
   if (!id) {
     throw new Error('Reservation ID is required.');
@@ -53,6 +62,7 @@ export const reservationsApi = {
   getReservationById,
   createReservation,
   returnReservation,
+  cancelReservation,
   deleteReservation
 };
 

@@ -317,3 +317,143 @@ git log -1 --oneline
 git diff
 npm test
 ```
+
+---
+
+## Resource Management Overview
+
+The SmartLib Resources & Reservations module provides catalog discovery, department and category filtering, resource detail inspection, concurrency-safe reservations, active reservation tracking, return/cancellation workflows, and role-protected administrator inventory CRUD.
+
+- **Catalog & Details (`/resources`, `/resources/:id`)**: Authenticated users can browse all books and equipment, inspect live `availableQuantity` and `totalQuantity`, and open a resource's detail page fetched via `GET /api/resources/:id`.
+- **Reservations (`/reservations`)**: Students and faculty can reserve eligible resources, view Active / Returned / Cancelled / All tabs, return active items, cancel active holds, and remove completed history records. Administrators see all user reservations under backend access control.
+- **Administrator Inventory (`/manage-resources`)**: Restricted to `library_admin` and `admin` roles via `ProtectedRoute` and backend `authenticate` + `requireRole('library_admin', 'admin')` middleware.
+
+## Book and Equipment Categories
+
+Every library resource belongs to one of two schema-enforced categories (`backend/models/Resource.js`):
+
+- **Book**: Academic textbooks and reference material across departments (e.g., `CSE`, `AI & ML`, `ECE`).
+- **Equipment**: Shared laboratory hardware and devices (e.g., calculators, laptops, GPU workstations, Arduino kits).
+
+## Resource Search and Filtering
+
+The catalog (`ResourcesCatalog.jsx`, `ResourceFilters.jsx`, `ResourceSearch.jsx`) supports combining:
+
+- **Type filter**: `All`, `Book`, or `Equipment` (`type` query param).
+- **Department filter**: Dynamic department list populated from catalog records (`department` query param).
+- **Debounced search**: Searches by resource name, department, type, or `customId` (`search` query param) using a 220ms debounce and request counter to avoid stale UI overwrites.
+- **Clear Filters**: Resets search, type, and department together.
+
+### Resource Discovery Flow
+
+```mermaid
+flowchart TD
+    A["User opens /resources or changes search/filters"] --> B["Debounce (220ms) in ResourcesCatalog"]
+    B --> C["resourcesApi.getResources(type, department, search)"]
+    C --> D["Express GET /api/resources"]
+    D --> E["MongoDB Resource.find(filter) with escaped regex"]
+    E --> F{"Results or Error?"}
+    F -- "Error / Network failure" --> G["ErrorMessage with Retry button"]
+    F -- "Empty list" --> H["EmptyState with Clear Filters"]
+    F -- "Items returned" --> I["Render ResourceCard grid + live availability"]
+    I --> J["Click View Details -> GET /api/resources/:id"]
+```
+
+## Resource Reservation Workflow
+
+Reservations are initiated from `ResourceCard` or `ResourceDetails` via `ReserveModal.jsx`. The frontend constructs the request using the authenticated user from `AuthContext`, while the backend (`backend/controllers/reservationController.js`) independently derives `userId`, `userName`, `userEmail`, `department`, `year`, and `userRole` from `req.user` populated by JWT authentication middleware.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant R as React (ReserveModal)
+    participant A as API Client (reservationsApi)
+    participant E as Express Router (/api/reservations)
+    participant M as Auth Middleware
+    participant C as Reservation Validation
+    participant DB as MongoDB
+
+    U->>R: Click Reserve & Confirm
+    R->>A: createReservation(payload)
+    A->>E: POST /api/reservations (Bearer JWT)
+    E->>M: authenticate(req)
+    M->>DB: Verify User by decoded JWT id
+    M-->>E: Attach req.user
+    E->>C: Check role (student/faculty), duplicate active reservation, active count < 2
+    C->>DB: Save tentative Reservation & atomic Resource.findOneAndUpdate (availableQuantity > 0, $inc -1)
+    alt Allocation succeeds
+        DB-->>C: Updated Resource
+        C-->>E: 201 Created
+        E-->>A: JSON success + reservation
+        A-->>R: Resolve result
+        R-->>U: Close modal, show success banner, refresh catalog & reservations
+    else Conflict / Limit / Out of stock
+        DB-->>C: Limit exceeded or availableQuantity == 0 (delete tentative reservation)
+        C-->>E: 400 / 409 error message
+        E-->>A: ApiError
+        A-->>R: Reject with backend reason
+        R-->>U: Keep modal open and display specific error
+    end
+```
+
+## Reservation Limitations
+
+The backend (`backend/controllers/reservationController.js`) enforces the following authoritative limits:
+
+1. **Maximum Two Active Reservations**: A user may hold at most `2` active resource reservations at the same time. Attempting a third returns HTTP `400` (`Maximum 2 active resource reservations allowed.`).
+2. **Duplicate Active Resource Prevention**: A user cannot create a second active reservation for a resource they already have actively reserved. Attempting to do so returns HTTP `409` (`You already have this resource reserved.`).
+3. **Role Eligibility**: Only `student` and `faculty` accounts may create resource reservations (`403` for other roles).
+4. **Concurrency-Safe Inventory Claim**: Availability is decremented atomically with `{ _id: resource._id, availableQuantity: { $gt: 0 } }` and `$inc: { availableQuantity: -1 }`; if the last copy is claimed concurrently, the tentative reservation is deleted and HTTP `409` is returned.
+5. **Network Failure Reconciliation**: On an ambiguous network failure (`status === 0`), `ReserveModal` requires verifying reservation state against `GET /api/reservations?status=active` before allowing another submission.
+
+## Return Resource Workflow
+
+Active reservations can be returned from `/reservations` (or cancelled via `PATCH /api/reservations/:id`).
+
+```mermaid
+flowchart TD
+    A["User clicks Return Resource on ReservationCard"] --> B["ConfirmActionModal asks for confirmation"]
+    B -- "Cancelled" --> C["Close dialog, no API call"]
+    B -- "Confirmed" --> D["reservationsApi.returnReservation(id) -> POST /api/reservations/:id/return"]
+    D --> E["Express authenticate + ownership/admin check"]
+    E --> F["Atomic Reservation.findOneAndUpdate (status: active -> returned, set returnedAt)"]
+    F --> G["Atomic Resource.findOneAndUpdate (availableQuantity < totalQuantity, $inc +1)"]
+    G -- "Success" --> H["Reload reservations & refresh resource availability"]
+    H --> I["Show success banner with updated availability"]
+    G -- "Failure (409 / 404 / 500 / network)" --> J["Keep reservation status unchanged and display error"]
+```
+
+## Administrator Resource Management
+
+Administrators (`library_admin` or `admin`) manage library inventory at `/manage-resources` (`ResourceManager.jsx`):
+
+- **Create Resource**: Validates required `name` and `department`, valid `type` (`Book` | `Equipment`), non-negative integer `totalQuantity` and `availableQuantity`, and `availableQuantity <= totalQuantity`.
+- **Edit Resource**: Updates permitted fields via `PUT /api/resources/:id`. Backend prevents reducing `totalQuantity` below active reservations (`409 Conflict`) and rejects inconsistent `availableQuantity` values.
+- **Delete Resource**: Opens an accessible confirmation dialog before calling `DELETE /api/resources/:id`. Backend rejects deletion (`409 Conflict`) if the resource has active reservations, and the UI preserves the row until deletion succeeds.
+
+## API Endpoints
+
+### Resources (`/api/resources`)
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/resources` | Public | List resources with optional `type`, `department`, `search` query params |
+| `GET` | `/api/resources/:id` | Public | Fetch single resource by MongoDB `_id` or `customId` |
+| `POST` | `/api/resources` | `library_admin`, `admin` | Create a new Book or Equipment resource |
+| `PUT` | `/api/resources/:id` | `library_admin`, `admin` | Update resource fields and inventory quantities |
+| `PATCH` | `/api/resources/:id` | `library_admin`, `admin` | Partially update resource fields and inventory quantities |
+| `DELETE` | `/api/resources/:id` | `library_admin`, `admin` | Delete resource (blocked with `409` if active reservations exist) |
+
+### Reservations (`/api/reservations`)
+
+All reservation endpoints require `authenticate` (valid Bearer JWT). Non-admin users can only access and act on their own reservations.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/reservations` | Authenticated (owner or admin) | List reservations with optional `status`, `resourceId`, and (admin-only) `userId` |
+| `GET` | `/api/reservations/:id` | Authenticated (owner or admin) | Fetch single reservation by `_id` or `customId` |
+| `POST` | `/api/reservations` | `student`, `faculty` | Create a reservation (max 2 active, no duplicate resource, atomic inventory decrement) |
+| `POST` | `/api/reservations/:id/return` | Authenticated (owner or admin) | Return an active reservation and restore inventory |
+| `PUT` / `PATCH` | `/api/reservations/:id` | Authenticated (owner or admin) | Transition an active reservation to `returned` or `cancelled` and restore inventory |
+| `DELETE` | `/api/reservations/:id` | Authenticated (owner or admin) | Delete a `returned` or `cancelled` reservation record (`409` if still active) |
+

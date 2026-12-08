@@ -41,7 +41,30 @@
 }
 
 .resources-search-box {
+  position: relative;
   flex: 1 1 240px;
+}
+
+.resources-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.resources-search-clear:hover {
+  color: var(--text);
+}
+
+.resources-error-wrap {
+  margin-bottom: 18px;
 }
 
 .resources-search-box input,
@@ -160,6 +183,32 @@
   margin-bottom: 8px;
   color: var(--text);
   font: 400 24px / 1.2 var(--serif);
+}
+
+.resource-title-link {
+  color: inherit;
+  transition: color 0.2s;
+}
+
+.resource-title-link:hover {
+  color: var(--brown);
+  text-decoration: underline;
+}
+
+.resource-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.resource-details-link {
+  width: 100%;
+  text-align: center;
+}
+
+.resource-card-actions .reserve-btn {
+  margin-top: 0;
 }
 
 .resource-dept {
@@ -434,6 +483,99 @@
   margin-top: 8px;
 }
 
+/* Resource Details */
+.resource-details-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.resource-details-card {
+  padding: 36px;
+  background: var(--light);
+  border: 1px solid var(--border);
+}
+
+.resource-details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+.resource-details-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.resource-details-header h1 {
+  font: 400 clamp(30px, 4vw, 46px) / 1.1 var(--serif);
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.resource-details-dept {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.resource-details-dept strong {
+  color: var(--text);
+}
+
+.resource-details-cta {
+  min-width: 220px;
+}
+
+.resource-details-cta .reserve-btn {
+  margin-top: 0;
+}
+
+.resource-details-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0;
+}
+
+.resource-details-progress {
+  padding: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+}
+
+.resource-details-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.resource-details-meta dt {
+  color: var(--brown);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.resource-details-meta dd {
+  color: var(--text);
+  font-size: 13px;
+}
+
 @media (max-width: 960px) {
   .resources-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -443,8 +585,18 @@
 @media (max-width: 640px) {
   .resources-grid,
   .manager-stats,
-  .resource-form-row {
+  .resource-form-row,
+  .resource-details-stats,
+  .resource-details-meta {
     grid-template-columns: 1fr;
+  }
+
+  .resource-details-card {
+    padding: 22px;
+  }
+
+  .resource-details-cta {
+    width: 100%;
   }
 
   .resources-dept-wrap {

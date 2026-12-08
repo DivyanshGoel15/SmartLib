@@ -1,16 +1,22 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ResourcesCatalogPage from './ResourcesCatalogPage';
-import ResourceManagerPage from './ResourceManagerPage';
+import ResourcesPage from '../../pages/resources/ResourcesPage';
+import ResourceDetails from './ResourceDetails';
+import ResourceManagerPage from '../../pages/resources/ResourceManagerPage';
 
 export const resourcesRoutePaths = {
   catalog: '/resources',
+  details: '/resources/:id',
   manage: '/manage-resources',
 };
 
 export const resourcesRoutes = [
   {
     path: resourcesRoutePaths.catalog,
-    element: <ResourcesCatalogPage />,
+    element: <ResourcesPage />,
+  },
+  {
+    path: resourcesRoutePaths.details,
+    element: <ResourceDetails />,
   },
   {
     path: resourcesRoutePaths.manage,
@@ -27,7 +33,8 @@ export function renderResourcesRoutes() {
 export default function ResourcesRoutes() {
   return (
     <Routes>
-      <Route index element={<ResourcesCatalogPage />} />
+      <Route index element={<ResourcesPage />} />
+      <Route path=":id" element={<ResourceDetails />} />
       <Route path="*" element={<Navigate to="/resources" replace />} />
     </Routes>
   );

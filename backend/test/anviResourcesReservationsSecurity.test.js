@@ -10,7 +10,13 @@ const reservationRoutes = require('../routes/reservationRoutes');
 const { authenticate } = require('../middleware/auth');
 const Reservation = require('../models/Reservation');
 const Resource = require('../models/Resource');
-const { createReservation, returnReservation } = require('../controllers/reservationController');
+const {
+  getReservations,
+  createReservation,
+  updateReservation,
+  returnReservation,
+  deleteReservation
+} = require('../controllers/reservationController');
 const app = require('../server');
 
 function createMockRes() {
@@ -237,5 +243,139 @@ describe('Anvi Resource & Reservation Route Security', () => {
     });
 
     assert.equal(headers['access-control-allow-origin'], 'http://localhost:5173');
+  });
+
+  test('getReservations restricts students to their own userId even when querying another userId', async () => {
+    const origFind = Reservation.find;
+    let capturedFilter = null;
+    Reservation.find = filter => {
+      capturedFilter = filter;
+      return { sort: async () => [] };
+    };
+
+    const studentId = new mongoose.Types.ObjectId();
+    try {
+      const res = createMockRes();
+      await getReservations(
+        {
+          user: { _id: studentId, role: 'student' },
+          query: { userId: 'other-user-id', status: 'active' }
+        },
+        res,
+        err => {
+          throw err;
+        }
+      );
+      assert.equal(res.statusCode, 200);
+      assert.equal(capturedFilter.userId, String(studentId));
+      assert.equal(capturedFilter.status, 'active');
+    } finally {
+      Reservation.find = origFind;
+    }
+  });
+
+  test('createReservation blocks admin role from reserving resources (Expects 403)', async () => {
+    const res = createMockRes();
+    await createReservation(
+      {
+        user: { _id: new mongoose.Types.ObjectId(), name: 'Admin', role: 'library_admin' },
+        body: { resourceId: 'RES001' }
+      },
+      res,
+      err => {
+        throw err;
+      }
+    );
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.body.success, false);
+  });
+
+  test('updateReservation cancels active reservation and restores inventory', async () => {
+    const ownerId = new mongoose.Types.ObjectId();
+    const reservationId = new mongoose.Types.ObjectId();
+    const resourceId = new mongoose.Types.ObjectId();
+
+    const origFindById = Reservation.findById;
+    const origResFindOneAndUpdate = Reservation.findOneAndUpdate;
+    const origResourceFindById = Resource.findById;
+    const origResourceFindOneAndUpdate = Resource.findOneAndUpdate;
+
+    Reservation.findById = async () => ({
+      _id: reservationId,
+      userId: String(ownerId),
+      resource: resourceId,
+      resourceName: 'Algorithms',
+      status: 'active'
+    });
+    Reservation.findOneAndUpdate = async () => ({
+      _id: reservationId,
+      userId: String(ownerId),
+      resource: resourceId,
+      resourceName: 'Algorithms',
+      status: 'cancelled',
+      returnedAt: null
+    });
+    Resource.findById = async () => ({
+      _id: resourceId,
+      totalQuantity: 5,
+      availableQuantity: 4
+    });
+    let restoredInc = null;
+    Resource.findOneAndUpdate = async (_filter, update) => {
+      restoredInc = update;
+      return { _id: resourceId, totalQuantity: 5, availableQuantity: 5 };
+    };
+
+    try {
+      const res = createMockRes();
+      await updateReservation(
+        {
+          params: { id: String(reservationId) },
+          user: { _id: ownerId, role: 'student' },
+          body: { status: 'cancelled' }
+        },
+        res,
+        err => {
+          throw err;
+        }
+      );
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.status, 'cancelled');
+      assert.deepEqual(restoredInc.$inc, { availableQuantity: 1 });
+    } finally {
+      Reservation.findById = origFindById;
+      Reservation.findOneAndUpdate = origResFindOneAndUpdate;
+      Resource.findById = origResourceFindById;
+      Resource.findOneAndUpdate = origResourceFindOneAndUpdate;
+    }
+  });
+
+  test('deleteReservation rejects deleting an active reservation (Expects 409)', async () => {
+    const ownerId = new mongoose.Types.ObjectId();
+    const origFindById = Reservation.findById;
+    Reservation.findById = async () => ({
+      _id: new mongoose.Types.ObjectId(),
+      userId: String(ownerId),
+      status: 'active'
+    });
+
+    try {
+      const res = createMockRes();
+      await deleteReservation(
+        {
+          params: { id: String(new mongoose.Types.ObjectId()) },
+          user: { _id: ownerId, role: 'student' }
+        },
+        res,
+        err => {
+          throw err;
+        }
+      );
+      assert.equal(res.statusCode, 409);
+      assert.equal(res.body.success, false);
+    } finally {
+      Reservation.findById = origFindById;
+    }
   });
 });
