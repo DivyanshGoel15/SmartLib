@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createStudent } from '../../api/usersApi';
+import { ACADEMIC_DEPARTMENTS, ACADEMIC_YEARS } from '../../constants/library';
 
-const DEPARTMENTS = ['CSE', 'ECE', 'Mechanical', 'Civil', 'Management'];
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const DEPARTMENTS = ACADEMIC_DEPARTMENTS;
+const YEARS = ACADEMIC_YEARS;
 
 const INITIAL_FORM = {
   name: '',
@@ -22,22 +23,26 @@ export default function AddStudentModal({
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setForm(INITIAL_FORM);
+    setError('');
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
 
-    setForm(INITIAL_FORM);
-    setError('');
-
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !submitting) {
+      if (event.key === 'Escape' && !submittingRef.current) {
         onClose?.();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, submitting]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -74,6 +79,7 @@ export default function AddStudentModal({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const payload = {
@@ -94,6 +100,7 @@ export default function AddStudentModal({
     } catch (err) {
       setError(err?.message || 'Failed to add student. Please try again.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

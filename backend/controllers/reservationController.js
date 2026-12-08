@@ -43,16 +43,23 @@ const restoreResourceInventory = async reservation => {
 const getReservations = async (req, res, next) => {
   try {
     const { userId, status, resourceId } = req.query;
+    if ([userId, status, resourceId].some(value => value !== undefined && typeof value !== 'string')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Filters must be strings.'
+      });
+    }
+
     const filter = {};
 
     if (!isAdministrator(req.user)) {
       filter.userId = String(req.user._id);
-    } else if (userId) {
-      filter.userId = String(userId);
+    } else if (userId && userId.trim()) {
+      filter.userId = userId.trim();
     }
 
-    if (status) filter.status = status;
-    if (resourceId) filter.resourceId = String(resourceId);
+    if (status && status.trim()) filter.status = status.trim();
+    if (resourceId && resourceId.trim()) filter.resourceId = resourceId.trim();
 
     const reservations = await Reservation.find(filter).sort({ createdAt: -1 });
     return res.status(200).json({
@@ -91,7 +98,7 @@ const createReservation = async (req, res, next) => {
     }
 
     const { resourceId, customId } = req.body;
-    if (!resourceId) {
+    if (typeof resourceId !== 'string' || !resourceId.trim()) {
       return res.status(400).json({ success: false, message: 'Resource ID is required.' });
     }
 

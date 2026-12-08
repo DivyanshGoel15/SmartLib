@@ -5,8 +5,13 @@
   "scripts": {
     "setup": "cd backend && npm install && node seedSeats.js --confirm-smartlib-write && node scripts/seedAdmin.js --confirm-smartlib-write",
     "backend": "cd backend && npm start",
-    "frontend": "node serveFrontend.js",
+    "frontend": "cd frontend && npm run dev",
+    "frontend:legacy": "node serveFrontend.js",
+    "build:frontend": "cd frontend && npm run build",
     "start": "node serveFrontend.js",
-    "test": "cd backend && npm test"
+    "test": "cd backend && npm test",
+    "test:frontend": "cd frontend && node --test tests/apiClientAndModules.test.mjs",
+    "test:root": "node --test tests/frontend/*.mjs tests/backend/*.cjs tests/integration/*.cjs tests/e2e/*.cjs",
+    "test:all": "npm run test && npm run test:frontend && npm run test:root"
   }
 }

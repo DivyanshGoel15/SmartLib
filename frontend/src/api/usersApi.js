@@ -1,4 +1,4 @@
-import { get, post, del } from './client';
+import { get, post, del } from './client.js';
 
 /**
  * Fetch student accounts with optional department and search filters.
@@ -8,17 +8,7 @@ import { get, post, del } from './client';
  * @returns {Promise<{ success: boolean, count: number, data: Object[] }>}
  */
 export function getStudents({ department = '', search = '' } = {}) {
-  const params = new URLSearchParams();
-
-  if (department && String(department).trim()) {
-    params.set('department', String(department).trim());
-  }
-  if (search && String(search).trim()) {
-    params.set('search', String(search).trim());
-  }
-
-  const query = params.toString();
-  return get(`/users/students${query ? `?${query}` : ''}`);
+  return get('/users/students', { params: { department, search } });
 }
 
 /**

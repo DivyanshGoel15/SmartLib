@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ALLOWED_RESOURCE_TYPES,
@@ -10,11 +10,13 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import LoadingState from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
+import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBanner from '../../components/common/StatusBanner';
+import ConfirmActionModal from '../reservations/components/ConfirmActionModal';
 import ResourceFilters from './ResourceFilters';
+import { RESOURCE_DEPARTMENTS } from '../../constants/library';
+import { getAvailabilityMeta, getResourceId, mergeDepartmentOptions } from './resourceUtils';
 import './resources.css';
-
-const DEFAULT_DEPARTMENTS = ['CSE', 'AI & ML', 'ECE', 'Mechanical', 'Civil', 'Management'];
 
 const EMPTY_FORM = {
   name: '',
@@ -24,14 +26,22 @@ const EMPTY_FORM = {
   availableQuantity: '1'
 };
 
-export default function ResourceManagerPage() {
+function parseWholeNumberInput(rawValue) {
+  const trimmed = String(rawValue ?? '').trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+export default function ResourceManager() {
   const { user, isAuthenticated, isAdmin, isLoading: isAuthLoading } = useAuth();
   const [resources, setResources] = useState([]);
-  const [allDepartments, setAllDepartments] = useState(DEFAULT_DEPARTMENTS);
+  const [allDepartments, setAllDepartments] = useState(RESOURCE_DEPARTMENTS);
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState('All');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
 
@@ -40,11 +50,23 @@ export default function ResourceManagerPage() {
   const [formValues, setFormValues] = useState(EMPTY_FORM);
   const [modalError, setModalError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [deletingId, setDeletingId] = useState(null);
+
+  const requestCounterRef = useRef(0);
+  const hasLoadedRef = useRef(false);
 
   const loadResources = useCallback(async () => {
     if (!isAuthenticated || !isAdmin) return;
-    setIsLoading(true);
+    const requestId = ++requestCounterRef.current;
+
+    if (!hasLoadedRef.current) {
+      setIsInitialLoading(true);
+    } else {
+      setIsRefreshing(true);
+    }
     setError('');
 
     try {
@@ -53,21 +75,26 @@ export default function ResourceManagerPage() {
         department: selectedDepartment,
         search
       });
+      if (requestId !== requestCounterRef.current) return;
+
       const list = Array.isArray(response?.data) ? response.data : [];
       setResources(list);
+      hasLoadedRef.current = true;
 
       if (selectedType === 'All' && selectedDepartment === 'All' && !search.trim()) {
-        setAllDepartments(
-          Array.from(
-            new Set([...DEFAULT_DEPARTMENTS, ...list.map(item => item.department).filter(Boolean)])
-          )
-        );
+        setAllDepartments(mergeDepartmentOptions(RESOURCE_DEPARTMENTS, list));
       }
     } catch (err) {
+      if (requestId !== requestCounterRef.current) return;
       setError(err?.message || 'Failed to load resources.');
-      setResources([]);
+      if (!hasLoadedRef.current) {
+        setResources([]);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === requestCounterRef.current) {
+        setIsInitialLoading(false);
+        setIsRefreshing(false);
+      }
     }
   }, [isAuthenticated, isAdmin, selectedType, selectedDepartment, search]);
 
@@ -75,15 +102,27 @@ export default function ResourceManagerPage() {
     if (!isAuthenticated || !isAdmin) return undefined;
     const timer = setTimeout(() => {
       loadResources();
-    }, 150);
+    }, 200);
     return () => clearTimeout(timer);
   }, [isAuthenticated, isAdmin, loadResources]);
 
-  const departments = useMemo(() => {
-    return Array.from(
-      new Set([...allDepartments, ...resources.map(item => item.department).filter(Boolean)])
-    ).sort((a, b) => a.localeCompare(b));
-  }, [allDepartments, resources]);
+  useEffect(() => {
+    if (!isModalOpen) return undefined;
+    const handleKeyDown = event => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        setIsModalOpen(false);
+        setEditingResource(null);
+        setModalError('');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen, isSubmitting]);
+
+  const departments = useMemo(
+    () => mergeDepartmentOptions(allDepartments, resources),
+    [allDepartments, resources]
+  );
 
   const stats = useMemo(() => {
     const totalTypes = resources.length;
@@ -134,22 +173,30 @@ export default function ResourceManagerPage() {
 
   const handleSubmit = async event => {
     event.preventDefault();
+    if (isSubmitting) return;
     setModalError('');
 
-    const totalQuantity = Number(formValues.totalQuantity);
-    const availableQuantity = Number(formValues.availableQuantity);
+    const trimmedName = formValues.name.trim();
+    const trimmedDepartment = formValues.department.trim();
 
-    if (!formValues.name.trim() || !formValues.department.trim()) {
+    if (!trimmedName || !trimmedDepartment) {
       setModalError('Resource name and department are required.');
       return;
     }
 
-    if (!Number.isSafeInteger(totalQuantity) || totalQuantity < 0) {
+    if (!ALLOWED_RESOURCE_TYPES.includes(formValues.type)) {
+      setModalError('Resource type must be Book or Equipment.');
+      return;
+    }
+
+    const totalQuantity = parseWholeNumberInput(formValues.totalQuantity);
+    if (totalQuantity === null) {
       setModalError('Total quantity must be a non-negative whole number.');
       return;
     }
 
-    if (!Number.isSafeInteger(availableQuantity) || availableQuantity < 0) {
+    const availableQuantity = parseWholeNumberInput(formValues.availableQuantity);
+    if (availableQuantity === null) {
       setModalError('Available quantity must be a non-negative whole number.');
       return;
     }
@@ -162,9 +209,9 @@ export default function ResourceManagerPage() {
     setIsSubmitting(true);
     try {
       const payload = {
-        name: formValues.name.trim(),
+        name: trimmedName,
         type: formValues.type,
-        department: formValues.department.trim(),
+        department: trimmedDepartment,
         totalQuantity,
         availableQuantity
       };
@@ -193,13 +240,23 @@ export default function ResourceManagerPage() {
     }
   };
 
-  const handleDelete = async resource => {
-    const resourceId = resource.customId || resource.id || resource._id;
-    if (typeof window !== 'undefined' && !window.confirm(`Delete "${resource.name}"?`)) {
-      return;
-    }
+  const openDeleteDialog = resource => {
+    setDeleteError('');
+    setPendingDelete(resource);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deletingId) return;
+    setPendingDelete(null);
+    setDeleteError('');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    const resourceId = pendingDelete.customId || pendingDelete.id || pendingDelete._id;
 
     setDeletingId(resourceId);
+    setDeleteError('');
     setError('');
     setFeedback(null);
 
@@ -209,9 +266,10 @@ export default function ResourceManagerPage() {
         type: 'success',
         message: result?.message || 'Resource deleted successfully.'
       });
+      setPendingDelete(null);
       await loadResources();
     } catch (err) {
-      setError(err?.message || 'Unable to delete resource.');
+      setDeleteError(err?.message || 'Unable to delete resource.');
     } finally {
       setDeletingId(null);
     }
@@ -243,7 +301,7 @@ export default function ResourceManagerPage() {
                 Go to Sign In
               </Link>
               <Link to="/resources" className="btn-secondary">
-                View Public Catalog
+                View Catalog
               </Link>
             </>
           }
@@ -267,6 +325,9 @@ export default function ResourceManagerPage() {
       </div>
     );
   }
+
+  const hasActiveFilters =
+    Boolean(search.trim()) || selectedType !== 'All' || selectedDepartment !== 'All';
 
   return (
     <div className="smartlib-container">
@@ -324,22 +385,46 @@ export default function ResourceManagerPage() {
         />
       )}
 
-      {error && <StatusBanner type="error" message={error} onClose={() => setError('')} />}
+      {error && (
+        <div className="resources-error-wrap">
+          <ErrorMessage message={error} onRetry={loadResources} />
+        </div>
+      )}
 
-      {isLoading ? (
+      <div className="resource-meta-bar">
+        <div className="resource-count">
+          {isInitialLoading
+            ? 'Loading inventory...'
+            : isRefreshing
+              ? `Refreshing... (${resources.length} item${resources.length === 1 ? '' : 's'})`
+              : `${resources.length} inventory item${resources.length === 1 ? '' : 's'}`}
+        </div>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={loadResources}
+          disabled={isInitialLoading || isRefreshing}
+        >
+          {isRefreshing ? 'Refreshing...' : 'Refresh'}
+        </button>
+      </div>
+
+      {isInitialLoading ? (
         <LoadingState message="Loading library inventory..." />
-      ) : resources.length === 0 ? (
+      ) : error && resources.length === 0 ? null : resources.length === 0 ? (
         <EmptyState
-          title="No resources match your filters"
+          title={hasActiveFilters ? 'No resources match your filters' : 'No resources in inventory'}
           description="Add a new resource or clear active search and category filters."
           action={
             <>
               <button type="button" className="btn-primary" onClick={openCreateModal}>
                 + Add Resource
               </button>
-              <button type="button" className="btn-secondary" onClick={handleResetFilters}>
-                Clear Filters
-              </button>
+              {hasActiveFilters && (
+                <button type="button" className="btn-secondary" onClick={handleResetFilters}>
+                  Clear Filters
+                </button>
+              )}
             </>
           }
         />
@@ -358,20 +443,17 @@ export default function ResourceManagerPage() {
             </thead>
             <tbody>
               {resources.map(resource => {
-                const resourceId = resource.customId || resource.id || resource._id;
-                const total = Number(resource.totalQuantity ?? 0);
-                const available = Number(resource.availableQuantity ?? 0);
-                const issued = Math.max(0, total - available);
-
-                let statusLabel = 'Available';
-                let statusClass = 'available';
-                if (available === 0) {
-                  statusLabel = 'Out of Stock';
-                  statusClass = 'empty';
-                } else if (total > 0 && available / total <= 0.4) {
-                  statusLabel = 'Low Stock';
-                  statusClass = 'low';
-                }
+                const resourceId = getResourceId(resource);
+                const {
+                  totalQuantity,
+                  availableQuantity,
+                  issuedCopies,
+                  statusLabel,
+                  statusClass
+                } = getAvailabilityMeta(resource);
+                const total = totalQuantity ?? 0;
+                const available = availableQuantity ?? 0;
+                const issued = issuedCopies ?? 0;
 
                 const isDeleting = deletingId === resourceId;
 
@@ -379,7 +461,12 @@ export default function ResourceManagerPage() {
                   <tr key={resource._id || resourceId}>
                     <td>
                       <div className="manager-resource-name">
-                        <strong>{resource.name}</strong>
+                        <Link
+                          to={`/resources/${encodeURIComponent(String(resourceId))}`}
+                          className="resource-title-link"
+                        >
+                          <strong>{resource.name}</strong>
+                        </Link>
                         <small>{resourceId}</small>
                       </div>
                     </td>
@@ -405,7 +492,7 @@ export default function ResourceManagerPage() {
                           type="button"
                           className="btn-danger"
                           disabled={isDeleting}
-                          onClick={() => handleDelete(resource)}
+                          onClick={() => openDeleteDialog(resource)}
                         >
                           {isDeleting ? 'Deleting...' : 'Delete'}
                         </button>
@@ -425,6 +512,11 @@ export default function ResourceManagerPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="resource-modal-title"
+          onClick={event => {
+            if (event.target === event.currentTarget && !isSubmitting) {
+              closeModal();
+            }
+          }}
         >
           <div className="modal-card">
             <button
@@ -446,7 +538,7 @@ export default function ResourceManagerPage() {
               <StatusBanner type="error" message={modalError} onClose={() => setModalError('')} />
             )}
 
-            <form className="resource-form" onSubmit={handleSubmit}>
+            <form className="resource-form" onSubmit={handleSubmit} noValidate>
               <div className="resource-form-field">
                 <label htmlFor="resource-name">Resource Name</label>
                 <input
@@ -543,6 +635,21 @@ export default function ResourceManagerPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {pendingDelete && (
+        <ConfirmActionModal
+          isOpen={Boolean(pendingDelete)}
+          eyebrow="DELETE RESOURCE"
+          title={`Delete "${pendingDelete.name}"?`}
+          message="This removes the resource from the library catalog. Resources with active reservations cannot be deleted."
+          confirmLabel="Delete Resource"
+          confirmVariant="danger"
+          isBusy={Boolean(deletingId)}
+          error={deleteError}
+          onConfirm={handleConfirmDelete}
+          onClose={closeDeleteDialog}
+        />
       )}
     </div>
   );

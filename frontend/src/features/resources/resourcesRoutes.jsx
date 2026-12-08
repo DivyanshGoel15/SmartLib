@@ -1,33 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ResourcesCatalogPage from './ResourcesCatalogPage';
-import ResourceManagerPage from './ResourceManagerPage';
-
-export const resourcesRoutePaths = {
-  catalog: '/resources',
-  manage: '/manage-resources',
-};
-
-export const resourcesRoutes = [
-  {
-    path: resourcesRoutePaths.catalog,
-    element: <ResourcesCatalogPage />,
-  },
-  {
-    path: resourcesRoutePaths.manage,
-    element: <ResourceManagerPage />,
-  },
-];
-
-export function renderResourcesRoutes() {
-  return resourcesRoutes.map((route) => (
-    <Route key={route.path} path={route.path} element={route.element} />
-  ));
-}
+import ResourcesPage from '../../pages/resources/ResourcesPage';
+import ResourceDetails from './ResourceDetails';
 
 export default function ResourcesRoutes() {
   return (
     <Routes>
-      <Route index element={<ResourcesCatalogPage />} />
+      <Route index element={<ResourcesPage />} />
+      <Route path=":id" element={<ResourceDetails />} />
       <Route path="*" element={<Navigate to="/resources" replace />} />
     </Routes>
   );

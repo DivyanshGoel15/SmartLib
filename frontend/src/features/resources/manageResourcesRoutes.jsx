@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../../components/common/ProtectedRoute';
-import ResourceManagerPage from './ResourceManagerPage';
+import ResourceManagerPage from '../../pages/resources/ResourceManagerPage';
 
 export default function ManageResourcesRoutes() {
   return (

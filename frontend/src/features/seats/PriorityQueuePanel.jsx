@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ACADEMIC_YEARS } from '../../constants/library';
 import { useAuth } from '../../context/AuthContext';
 
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const YEARS = ACADEMIC_YEARS;
 
 function getYearNumber(year) {
   if (typeof year === 'number') return year;

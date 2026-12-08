@@ -603,26 +603,26 @@ describe('Security hardening unit tests', () => {
       assert.equal(res.statusCode, 403);
       assert.equal(seatWrites, 0);
     });
+  });
 
-    test('seat listings require authentication before exposing occupant and queue records', async () => {
-      for (const path of ['/', '/:dept']) {
-        const route = seatRoutes.stack.find(item =>
-          item.route && item.route.path === path && item.route.methods.get
-        );
-        assert.ok(route, `Expected GET ${path} seat route`);
-        assert.equal(route.route.stack[0].handle, authenticate);
+  test('seat listings require authentication before exposing occupant and queue records', async () => {
+    for (const path of ['/', '/:dept']) {
+      const route = seatRoutes.stack.find(item =>
+        item.route && item.route.path === path && item.route.methods.get
+      );
+      assert.ok(route, `Expected GET ${path} seat route`);
+      assert.equal(route.route.stack[0].handle, authenticate);
 
-        const res = responseMock();
-        let nextCalled = false;
-        await route.route.stack[0].handle(
-          { headers: {} },
-          res,
-          () => { nextCalled = true; }
-        );
-        assert.equal(res.statusCode, 401);
-        assert.equal(nextCalled, false);
-      }
-    });
+      const res = responseMock();
+      let nextCalled = false;
+      await route.route.stack[0].handle(
+        { headers: {} },
+        res,
+        () => { nextCalled = true; }
+      );
+      assert.equal(res.statusCode, 401);
+      assert.equal(nextCalled, false);
+    }
   });
 
   test('students cannot remove another student from a seat queue', async () => {

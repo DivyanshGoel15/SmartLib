@@ -1,22 +1,25 @@
+import { Link } from 'react-router-dom';
+import { getAvailabilityMeta, getResourceId } from './resourceUtils';
+
 export default function ResourceCard({
   resource,
   alreadyReserved = false,
   canReserve = true,
+  isAuthenticated = true,
   onReserve = null
 }) {
-  const totalQuantity = Number(resource.totalQuantity ?? 0);
-  const availableQuantity = Number(resource.availableQuantity ?? 0);
-  const percentage = totalQuantity > 0 ? Math.min(100, (availableQuantity / totalQuantity) * 100) : 0;
+  const {
+    hasTotal,
+    totalQuantity,
+    hasAvailable,
+    availableQuantity,
+    isAvailable,
+    percentage,
+    progressClass
+  } = getAvailabilityMeta(resource);
 
-  let progressClass = '';
-  if (availableQuantity === 0) {
-    progressClass = 'empty';
-  } else if (percentage <= 40) {
-    progressClass = 'low';
-  }
-
-  const isAvailable = availableQuantity > 0;
-  const resourceCode = resource.customId || resource.id || resource._id;
+  const resourceCode = getResourceId(resource);
+  const detailsPath = resourceCode ? `/resources/${encodeURIComponent(String(resourceCode))}` : null;
 
   let buttonLabel = 'Reserve Resource';
   let isDisabled = false;
@@ -24,11 +27,18 @@ export default function ResourceCard({
   if (alreadyReserved) {
     buttonLabel = 'Already Reserved';
     isDisabled = true;
+  } else if (!hasAvailable) {
+    buttonLabel = 'Availability Unverified';
+    isDisabled = true;
   } else if (!isAvailable) {
     buttonLabel = 'Currently Unavailable';
     isDisabled = true;
+  } else if (!isAuthenticated) {
+    buttonLabel = 'Sign in to Reserve';
+    isDisabled = false;
   } else if (!canReserve) {
-    buttonLabel = 'Sign in as Student / Faculty to Reserve';
+    buttonLabel = 'Students & Faculty Only';
+    isDisabled = true;
   }
 
   return (
@@ -38,14 +48,26 @@ export default function ResourceCard({
         {resourceCode && <span className="resource-code">{resourceCode}</span>}
       </div>
 
-      <h3>{resource.name}</h3>
-      <p className="resource-dept">Department: {resource.department}</p>
+      <h3>
+        {detailsPath ? (
+          <Link to={detailsPath} className="resource-title-link">
+            {resource.name}
+          </Link>
+        ) : (
+          resource.name
+        )}
+      </h3>
+      <p className="resource-dept">Department: {resource.department || 'General'}</p>
 
       <div className="availability">
         <div className="availability-text">
           <span>Availability</span>
           <strong>
-            {availableQuantity} / {totalQuantity} copies
+            {hasAvailable
+              ? hasTotal
+                ? `${availableQuantity} / ${totalQuantity} copies`
+                : `${availableQuantity} available`
+              : 'Unavailable'}
           </strong>
         </div>
 
@@ -54,19 +76,33 @@ export default function ResourceCard({
         </div>
 
         <p className={`resource-status ${isAvailable ? 'available' : 'unavailable'}`}>
-          {isAvailable ? 'Available for reservation' : 'Out of stock'}
+          {!hasAvailable
+            ? 'Availability could not be verified'
+            : isAvailable
+              ? availableQuantity <= 2 && totalQuantity > 2
+                ? `Low stock (${availableQuantity} remaining)`
+                : 'Available for reservation'
+              : 'Out of stock'}
         </p>
 
-        {typeof onReserve === 'function' && (
-          <button
-            type="button"
-            className={`reserve-btn ${isDisabled ? 'disabled' : 'available'}`}
-            disabled={isDisabled}
-            onClick={() => onReserve(resource)}
-          >
-            {buttonLabel}
-          </button>
-        )}
+        <div className="resource-card-actions">
+          {detailsPath && (
+            <Link to={detailsPath} className="btn-secondary resource-details-link">
+              View Details
+            </Link>
+          )}
+
+          {typeof onReserve === 'function' && (
+            <button
+              type="button"
+              className={`reserve-btn ${isDisabled ? 'disabled' : 'available'}`}
+              disabled={isDisabled}
+              onClick={() => onReserve(resource)}
+            >
+              {buttonLabel}
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

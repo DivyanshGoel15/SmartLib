@@ -1,4 +1,5 @@
 import { ALLOWED_RESOURCE_TYPES } from '../../api/resourcesApi';
+import ResourceSearch from './ResourceSearch';
 
 const TYPE_OPTIONS = ['All', ...ALLOWED_RESOURCE_TYPES];
 
@@ -19,15 +20,7 @@ export default function ResourceFilters({
 
   return (
     <section className="resources-controls" aria-label="Resource filters">
-      <div className="resources-search-box">
-        <input
-          type="search"
-          aria-label="Search resources"
-          placeholder="Search by resource name, department, or ID..."
-          value={search}
-          onChange={event => onSearchChange(event.target.value)}
-        />
-      </div>
+      <ResourceSearch value={search} onChange={onSearchChange} />
 
       <div className="resources-dept-wrap">
         <select
@@ -51,6 +44,7 @@ export default function ResourceFilters({
             key={typeOption}
             type="button"
             className={`filter-btn ${selectedType === typeOption ? 'active' : ''}`}
+            aria-pressed={selectedType === typeOption}
             onClick={() => onTypeChange(typeOption)}
           >
             {typeOption === 'Book' ? 'Books' : typeOption}
@@ -60,7 +54,7 @@ export default function ResourceFilters({
 
       {hasActiveFilter && typeof onReset === 'function' && (
         <button type="button" className="btn-secondary" onClick={onReset}>
-          Reset
+          Clear Filters
         </button>
       )}
     </section>
