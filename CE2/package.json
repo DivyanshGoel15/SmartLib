@@ -1,0 +1,33 @@
+{
+  "name": "smartlib-backend",
+  "version": "1.0.0",
+  "description": "SmartLib Backend API for Reservations and Resources",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/anviModules.test.js test/apiUrlSelection.test.js test/crossPortalRegression.test.js test/securityHardening.test.js test/migrationSafety.test.js",
+    "test:url": "node --test test/apiUrlSelection.test.js",
+    "test:integration": "node --test test/apiIntegration.test.js",
+    "test:atlas": "node test/atlasPersistence.test.js",
+    "seed:admin": "node scripts/seedAdmin.js"
+  },
+  "keywords": [
+    "smartlib",
+    "library",
+    "reservations",
+    "resources",
+    "express",
+    "mongoose",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongoose": "^8.4.0"
+  }
+}
