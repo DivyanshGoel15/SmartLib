@@ -71,22 +71,37 @@ const register = async (req, res, next) => {
     }
 
     if (normalizedRole === 'faculty') {
-      const configuredSecret = process.env.FACULTY_REGISTRATION_SECRET;
-      const suppliedSecret = typeof facultySecret === 'string' ? facultySecret : '';
+      // Require an explicit faculty onboarding secret configured in the server environment.
+      const configuredSecret = (process.env.FACULTY_REGISTRATION_SECRET || '').trim();
+      if (!configuredSecret) {
+        return res.status(403).json({
+          success: false,
+          message: 'Faculty registration is not configured on the server. Set FACULTY_REGISTRATION_SECRET in backend environment.'
+        });
+      }
+
+      const suppliedSecret = typeof facultySecret === 'string' ? facultySecret.trim() : '';
       const suppliedBuffer = Buffer.from(suppliedSecret);
-      const configuredBuffer = Buffer.from(configuredSecret || '');
-      const secretMatches = configuredBuffer.length > 0 &&
+      const configuredBuffer = Buffer.from(configuredSecret);
+      const secretMatches =
         suppliedBuffer.length === configuredBuffer.length &&
         crypto.timingSafeEqual(suppliedBuffer, configuredBuffer);
       if (!secretMatches) {
         return res.status(403).json({
           success: false,
-          message: 'Faculty registration requires an authorized onboarding code.'
+          message: 'Invalid or missing faculty authorization code.'
         });
       }
     }
 
-    // Role-specific field validation
+    // Role-specific field validation (check department first to preserve existing validation order)
+    if ((normalizedRole === 'student' || normalizedRole === 'faculty') &&
+        (typeof department !== 'string' || !department.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Department is required for student and faculty accounts.'
+      });
+    }
     if (normalizedRole === 'student' && (typeof year !== 'string' || !year.trim())) {
       return res.status(400).json({
         success: false,
@@ -100,11 +115,10 @@ const register = async (req, res, next) => {
       });
     }
 
-    if ((normalizedRole === 'student' || normalizedRole === 'faculty') &&
-        (typeof department !== 'string' || !department.trim())) {
+    if (normalizedRole === 'student' && (typeof rollNumber !== 'string' || !rollNumber.trim())) {
       return res.status(400).json({
         success: false,
-        message: 'Department is required for student and faculty accounts.'
+        message: 'Roll number is required for student registration.'
       });
     }
 
@@ -125,8 +139,8 @@ const register = async (req, res, next) => {
       role: normalizedRole,
       department: department ? department.trim() : '',
       year: normalizedRole === 'student' ? (year ? year.trim() : '') : 'Staff',
-      studentId: studentId ? studentId.trim() : '',
-      rollNumber: rollNumber ? rollNumber.trim() : ''
+      studentId: typeof studentId === 'string' ? studentId.trim() : '',
+      rollNumber: normalizedRole === 'student' && typeof rollNumber === 'string' ? rollNumber.trim() : ''
     });
 
     const token = signToken({

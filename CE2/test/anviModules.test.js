@@ -397,7 +397,8 @@ describe('C. User & Student Administration Tests', () => {
         password: 'Password123!',
         role: 'student',
         department: 'CSE',
-        year: '2nd Year'
+        year: '2nd Year',
+        rollNumber: '22CS101'
       }
     };
 
