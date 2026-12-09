@@ -32,8 +32,8 @@ export default function SignupPage() {
   const [accountRole, setAccountRole] = useState('student');
   const [department, setDepartment] = useState('');
   const [year, setYear] = useState('');
-  const [studentId, setStudentId] = useState('');
   const [rollNumber, setRollNumber] = useState('');
+  const [facultyCode, setFacultyCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -51,9 +51,11 @@ export default function SignupPage() {
     setAccountRole(nextRole);
     if (nextRole !== 'student') {
       setYear('');
-      setStudentId('');
       setRollNumber('');
-      setFieldErrors((prev) => ({ ...prev, year: '' }));
+      setFieldErrors((prev) => ({ ...prev, year: '', rollNumber: '' }));
+    } else {
+      setFacultyCode('');
+      setFieldErrors((prev) => ({ ...prev, facultyCode: '' }));
     }
   };
 
@@ -76,6 +78,12 @@ export default function SignupPage() {
     }
     if (accountRole === 'student' && !year) {
       errors.year = 'Select your academic year.';
+    }
+    if (accountRole === 'student' && !rollNumber.trim()) {
+      errors.rollNumber = 'Enter your roll number.';
+    }
+    if (accountRole === 'faculty' && !facultyCode.trim()) {
+      errors.facultyCode = 'Enter your faculty authorization code.';
     }
     if (!strength.isStrong) {
       errors.password =
@@ -104,8 +112,9 @@ export default function SignupPage() {
 
       if (accountRole === 'student') {
         payload.year = year;
-        if (studentId.trim()) payload.studentId = studentId.trim();
-        if (rollNumber.trim()) payload.rollNumber = rollNumber.trim();
+        payload.rollNumber = rollNumber.trim();
+      } else if (accountRole === 'faculty') {
+        payload.facultySecret = facultyCode.trim();
       }
 
       const data = await register(payload);
@@ -119,6 +128,11 @@ export default function SignupPage() {
       setFormError(errorMsg);
       if (error?.status === 409 || errorMsg.toLowerCase().includes('email')) {
         setFieldErrors((prev) => ({ ...prev, email: errorMsg }));
+      } else if (
+        accountRole === 'faculty' &&
+        (error?.status === 403 || errorMsg.toLowerCase().includes('code'))
+      ) {
+        setFieldErrors((prev) => ({ ...prev, facultyCode: errorMsg }));
       }
     } finally {
       setSubmitting(false);
@@ -220,23 +234,28 @@ export default function SignupPage() {
               )}
             </div>
 
-            {isStudent && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  id="signup-student-id"
-                  label="Student ID (Optional)"
-                  placeholder="e.g. STU2026001"
-                  value={studentId}
-                  onChange={(e) => setStudentId(e.target.value)}
-                />
-                <Input
-                  id="signup-roll-number"
-                  label="Roll Number (Optional)"
-                  placeholder="e.g. 22CS101"
-                  value={rollNumber}
-                  onChange={(e) => setRollNumber(e.target.value)}
-                />
-              </div>
+            {isStudent ? (
+              <Input
+                id="signup-roll-number"
+                label="Roll Number"
+                placeholder="e.g. 22CS101"
+                required
+                value={rollNumber}
+                onChange={(e) => setRollNumber(e.target.value)}
+                error={fieldErrors.rollNumber}
+              />
+            ) : (
+              <Input
+                id="signup-faculty-code"
+                label="Faculty Auth Code"
+                type="password"
+                placeholder="Enter faculty authorization code"
+                autoComplete="off"
+                required
+                value={facultyCode}
+                onChange={(e) => setFacultyCode(e.target.value)}
+                error={fieldErrors.facultyCode}
+              />
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">

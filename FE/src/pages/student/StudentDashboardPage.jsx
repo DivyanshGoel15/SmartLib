@@ -1,5 +1,4 @@
 import {
-  Activity,
   Armchair,
   ArrowRight,
   BookMarked,
@@ -18,7 +17,7 @@ import PageHeader from '../../components/Layout/PageHeader';
 import Badge from '../../components/ui/Badge';
 import Card from '../../components/ui/Card';
 import useAuth from '../../hooks/useAuth';
-import { formatDate, formatTime, parseDate } from '../../utils/formatters';
+import { formatDate, parseDate } from '../../utils/formatters';
 
 function classifyExams(exams) {
   const today = new Date();
@@ -51,12 +50,6 @@ function classifyExams(exams) {
 export default function StudentDashboardPage() {
   const { user: authUser } = useAuth();
 
-  const [healthState, setHealthState] = useState({
-    loading: true,
-    data: null,
-    error: null,
-  });
-
   const [profileState, setProfileState] = useState({
     loading: true,
     data: authUser || null,
@@ -68,20 +61,6 @@ export default function StudentDashboardPage() {
     data: [],
     error: null,
   });
-
-  const fetchHealth = useCallback(async () => {
-    setHealthState((prev) => ({ ...prev, loading: true, error: null }));
-    try {
-      const data = await get('/health');
-      setHealthState({ loading: false, data, error: null });
-    } catch (err) {
-      setHealthState({
-        loading: false,
-        data: null,
-        error: err?.message || 'Unable to load system health status.',
-      });
-    }
-  }, []);
 
   const fetchProfile = useCallback(async () => {
     setProfileState((prev) => ({ ...prev, loading: true, error: null }));
@@ -132,9 +111,8 @@ export default function StudentDashboardPage() {
   }, [department, year]);
 
   useEffect(() => {
-    fetchHealth();
     fetchProfile();
-  }, [fetchHealth, fetchProfile]);
+  }, [fetchProfile]);
 
   useEffect(() => {
     fetchExams();
@@ -147,20 +125,6 @@ export default function StudentDashboardPage() {
 
   const displayName = activeUser.name || 'Student';
   const firstName = displayName.split(' ')[0] || 'Student';
-
-  const dbConnected = Boolean(healthState.data?.database?.connected);
-  const systemBadgeVariant = healthState.error
-    ? 'danger'
-    : dbConnected
-      ? 'success'
-      : 'warning';
-  const systemStatusLabel = healthState.loading
-    ? 'Checking...'
-    : healthState.error
-      ? 'Unavailable'
-      : dbConnected
-        ? 'Online'
-        : 'Degraded';
 
   const shortcuts = [
     {
@@ -191,7 +155,7 @@ export default function StudentDashboardPage() {
         description="Your SmartLib workspace keeps your department, upcoming examinations, and library shortcuts in one place."
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Card>
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Department
@@ -210,25 +174,6 @@ export default function StudentDashboardPage() {
             {year || '—'}
           </p>
           <p className="mt-1 text-xs text-slate-500">Current academic year</p>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              System Status
-            </p>
-            <Badge variant={systemBadgeVariant}>{systemStatusLabel}</Badge>
-          </div>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">
-            {healthState.data?.uptime || '—'}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {healthState.error
-              ? 'Health endpoint unreachable'
-              : dbConnected
-                ? 'API & database connected'
-                : 'Checking service status'}
-          </p>
         </Card>
       </div>
 
@@ -344,7 +289,7 @@ export default function StudentDashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
+      <div className="mt-6">
         <Card
           header={
             <h2 className="text-base font-semibold text-slate-900">
@@ -361,7 +306,7 @@ export default function StudentDashboardPage() {
               />
             </div>
           )}
-          <dl className="grid grid-cols-2 gap-4 text-sm">
+          <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs text-slate-500">Email</dt>
               <dd className="mt-1 font-medium text-slate-900 break-all">
@@ -375,69 +320,12 @@ export default function StudentDashboardPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Student ID</dt>
-              <dd className="mt-1 font-medium text-slate-900">
-                {activeUser.studentId || '—'}
-              </dd>
-            </div>
-            <div>
               <dt className="text-xs text-slate-500">Roll Number</dt>
               <dd className="mt-1 font-medium text-slate-900">
                 {activeUser.rollNumber || '—'}
               </dd>
             </div>
           </dl>
-        </Card>
-
-        <Card
-          header={
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-[#5a4636]" aria-hidden="true" />
-                <h2 className="text-base font-semibold text-slate-900">
-                  Library Service Health
-                </h2>
-              </div>
-              <Badge variant={systemBadgeVariant}>{systemStatusLabel}</Badge>
-            </div>
-          }
-        >
-          {healthState.loading ? (
-            <LoadingState message="Checking service health..." />
-          ) : healthState.error ? (
-            <ErrorState
-              title="Health check failed"
-              message={healthState.error}
-              onRetry={fetchHealth}
-            />
-          ) : (
-            <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <dt className="text-xs text-slate-500">API Status</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {healthState.data?.status || 'ok'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Database</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {dbConnected ? 'Connected' : 'Disconnected'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Uptime</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {healthState.data?.uptime || '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate-500">Last Checked</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {formatTime(healthState.data?.timestamp)}
-                </dd>
-              </div>
-            </dl>
-          )}
         </Card>
       </div>
     </PageContainer>

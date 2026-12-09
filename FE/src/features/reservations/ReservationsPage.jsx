@@ -7,6 +7,7 @@ import {
   returnReservation
 } from '../../api/reservationsApi';
 import { getResourceById } from '../../api/resourcesApi';
+import { getSeats, releaseSeat } from '../../api/seatsApi';
 import { useAuth } from '../../context/AuthContext';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBanner from '../../components/common/StatusBanner';
@@ -15,6 +16,10 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import ReservationTabs from './ReservationTabs';
 import ReservationsList from './ReservationsList';
 import ConfirmActionModal from './components/ConfirmActionModal';
+import {
+  extractUserSeatReservations,
+  mergeResourceAndSeatReservations
+} from './reservationUtils';
 import './reservations.css';
 
 export default function ReservationsPage() {
@@ -26,7 +31,9 @@ export default function ReservationsPage() {
   const [returningId, setReturningId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [releasingSeatCode, setReleasingSeatCode] = useState(null);
   const [error, setError] = useState('');
+  const [partialWarning, setPartialWarning] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [confirmError, setConfirmError] = useState('');
@@ -47,12 +54,45 @@ export default function ReservationsPage() {
       setIsRefreshing(true);
     }
     setError('');
+    setPartialWarning('');
 
     try {
-      const response = await getReservations();
+      const [resourceResult, seatsResult] = await Promise.allSettled([
+        getReservations(),
+        getSeats()
+      ]);
       if (requestId !== requestCounterRef.current) return;
-      setReservations(Array.isArray(response?.data) ? response.data : []);
+
+      const resourcesOk = resourceResult.status === 'fulfilled';
+      const seatsOk = seatsResult.status === 'fulfilled';
+
+      if (!resourcesOk && !seatsOk) {
+        const primaryErr = resourceResult.reason || seatsResult.reason;
+        throw primaryErr;
+      }
+
+      const resourceList = resourcesOk && Array.isArray(resourceResult.value?.data)
+        ? resourceResult.value.data
+        : [];
+      const rawSeats = seatsOk && Array.isArray(seatsResult.value)
+        ? seatsResult.value
+        : [];
+      const userSeatList = extractUserSeatReservations(rawSeats, { user, isAdmin });
+
+      setReservations(mergeResourceAndSeatReservations(resourceList, userSeatList));
       hasLoadedRef.current = true;
+
+      if (!resourcesOk) {
+        setPartialWarning(
+          resourceResult.reason?.message ||
+            'Resource reservations could not be loaded right now; showing seat reservations only.'
+        );
+      } else if (!seatsOk) {
+        setPartialWarning(
+          seatsResult.reason?.message ||
+            'Study seat reservations could not be loaded right now; showing resource reservations only.'
+        );
+      }
     } catch (err) {
       if (requestId !== requestCounterRef.current) return;
       const message =
@@ -69,7 +109,7 @@ export default function ReservationsPage() {
         setIsRefreshing(false);
       }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user, isAdmin]);
 
   useEffect(() => {
     loadReservations();
@@ -116,7 +156,7 @@ export default function ReservationsPage() {
   };
 
   const closeConfirmAction = () => {
-    if (returningId || cancellingId || deletingId) return;
+    if (returningId || cancellingId || deletingId || releasingSeatCode) return;
     setPendingAction(null);
     setConfirmError('');
   };
@@ -165,6 +205,25 @@ export default function ReservationsPage() {
         setConfirmError(err?.message || 'Unable to cancel reservation.');
       } finally {
         setCancellingId(null);
+      }
+      return;
+    }
+
+    if (type === 'release-seat') {
+      const seatCode = reservation.seatCode;
+      setReleasingSeatCode(seatCode);
+      try {
+        const result = await releaseSeat(seatCode);
+        await loadReservations();
+        setFeedback({
+          type: 'success',
+          message: result?.message || `Seat ${seatCode} released successfully.`
+        });
+        setPendingAction(null);
+      } catch (err) {
+        setConfirmError(err?.message || 'Unable to release study seat.');
+      } finally {
+        setReleasingSeatCode(null);
       }
       return;
     }
@@ -237,6 +296,15 @@ export default function ReservationsPage() {
         confirmVariant: 'danger'
       };
     }
+    if (type === 'release-seat') {
+      return {
+        eyebrow: 'RELEASE STUDY SEAT',
+        title: `Release ${reservation.resourceName}?`,
+        message: 'Releasing this seat makes it available or assigns it to the next student in the priority waiting queue.',
+        confirmLabel: 'Confirm Release',
+        confirmVariant: 'primary'
+      };
+    }
     return {
       eyebrow: 'REMOVE HISTORY RECORD',
       title: `Remove ${reservation.resourceName} record?`,
@@ -246,7 +314,7 @@ export default function ReservationsPage() {
     };
   })();
 
-  const isConfirmBusy = Boolean(returningId || cancellingId || deletingId);
+  const isConfirmBusy = Boolean(returningId || cancellingId || deletingId || releasingSeatCode);
 
   return (
     <div className="smartlib-container">
@@ -274,7 +342,7 @@ export default function ReservationsPage() {
         <article className="reservation-stat-card">
           <span className="reservation-stat-label">Active</span>
           <strong className="reservation-stat-number">{counts.active}</strong>
-          <p className="reservation-stat-desc">Currently checked out (max 2 for users)</p>
+          <p className="reservation-stat-desc">Active resources (max 2) & study seats</p>
         </article>
         <article className="reservation-stat-card">
           <span className="reservation-stat-label">Returned</span>
@@ -293,6 +361,14 @@ export default function ReservationsPage() {
           type={feedback.type}
           message={feedback.message}
           onClose={() => setFeedback(null)}
+        />
+      )}
+
+      {partialWarning && (
+        <StatusBanner
+          type="info"
+          message={partialWarning}
+          onClose={() => setPartialWarning('')}
         />
       )}
 
@@ -322,9 +398,11 @@ export default function ReservationsPage() {
           returningId={returningId}
           cancellingId={cancellingId}
           deletingId={deletingId}
+          releasingSeatCode={releasingSeatCode}
           onReturn={reservation => openConfirmAction('return', reservation)}
           onCancel={reservation => openConfirmAction('cancel', reservation)}
           onDelete={reservation => openConfirmAction('delete', reservation)}
+          onReleaseSeat={reservation => openConfirmAction('release-seat', reservation)}
           emptyTitle={
             activeTab === 'active'
               ? 'No active reservations'

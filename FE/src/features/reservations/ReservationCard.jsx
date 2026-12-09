@@ -12,21 +12,30 @@ export default function ReservationCard({
   isBusyReturning = false,
   isBusyCancelling = false,
   isBusyDeleting = false,
+  isBusyReleasing = false,
   onReturn = null,
   onCancel = null,
-  onDelete = null
+  onDelete = null,
+  onReleaseSeat = null
 }) {
+  const isSeat = reservation.itemKind === 'seat';
   const reservationId = reservation.customId || reservation.id || reservation._id;
   const status = String(reservation.status || 'active').toLowerCase();
   const isActive = status === 'active';
   const resourceRef = reservation.resourceId || reservation.resource;
-  const detailsPath = resourceRef ? `/resources/${encodeURIComponent(String(resourceRef))}` : null;
-  const isAnyBusy = isBusyReturning || isBusyCancelling || isBusyDeleting;
+  const detailsPath = isSeat
+    ? '/seats'
+    : resourceRef
+      ? `/resources/${encodeURIComponent(String(resourceRef))}`
+      : null;
+  const isAnyBusy = isBusyReturning || isBusyCancelling || isBusyDeleting || isBusyReleasing;
 
   return (
     <article className="reservation-card">
       <div className="reservation-card-top">
-        <span className="reservation-type">RESOURCE RESERVATION</span>
+        <span className="reservation-type">
+          {isSeat ? 'SEAT RESERVATION' : 'RESOURCE RESERVATION'}
+        </span>
         <span className={`reservation-status status-${status}`}>{status}</span>
       </div>
 
@@ -41,12 +50,20 @@ export default function ReservationCard({
       </h3>
 
       <div className="reservation-info">
-        <p>
-          <strong>Reservation ID:</strong> {reservationId}
-        </p>
-        <p>
-          <strong>Resource ID:</strong> {reservation.resourceId}
-        </p>
+        {isSeat ? (
+          <p>
+            <strong>Seat Code:</strong> {reservation.seatCode}
+          </p>
+        ) : (
+          <>
+            <p>
+              <strong>Reservation ID:</strong> {reservationId}
+            </p>
+            <p>
+              <strong>Resource ID:</strong> {reservation.resourceId}
+            </p>
+          </>
+        )}
         {reservation.department && (
           <p>
             <strong>Department:</strong> {reservation.department}
@@ -55,7 +72,7 @@ export default function ReservationCard({
         {reservation.userName && (
           <p>
             <strong>Reserved By:</strong> {reservation.userName}
-            {reservation.userRole ? ` (${reservation.userRole})` : ''}
+            {!isSeat && reservation.userRole ? ` (${reservation.userRole})` : ''}
           </p>
         )}
         <p>
@@ -69,7 +86,18 @@ export default function ReservationCard({
       </div>
 
       <div className="reservation-card-actions">
-        {isActive && typeof onReturn === 'function' && (
+        {isActive && isSeat && typeof onReleaseSeat === 'function' && (
+          <button
+            type="button"
+            className="return-btn"
+            disabled={isAnyBusy}
+            onClick={() => onReleaseSeat(reservation)}
+          >
+            {isBusyReleasing ? 'Releasing...' : 'Release Seat'}
+          </button>
+        )}
+
+        {isActive && !isSeat && typeof onReturn === 'function' && (
           <button
             type="button"
             className="return-btn"
@@ -80,7 +108,7 @@ export default function ReservationCard({
           </button>
         )}
 
-        {isActive && typeof onCancel === 'function' && (
+        {isActive && !isSeat && typeof onCancel === 'function' && (
           <button
             type="button"
             className="btn-secondary reservation-cancel-btn"
@@ -91,7 +119,7 @@ export default function ReservationCard({
           </button>
         )}
 
-        {!isActive && typeof onDelete === 'function' && (
+        {!isActive && !isSeat && typeof onDelete === 'function' && (
           <button
             type="button"
             className="btn-danger"
