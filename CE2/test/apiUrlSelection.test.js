@@ -14,7 +14,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 // The UMD config module exports its config object in Node.js
-const config = require('../../js/config.js');
+const config = require('../public/js/config.js');
 
 // ---------------------------------------------------------------------------
 // Helpers – tiny localStorage mock

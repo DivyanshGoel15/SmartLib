@@ -2,7 +2,7 @@ services:
   - type: web
     name: smartlib-backend
     runtime: node
-    rootDir: backend
+    rootDir: CE2
     buildCommand: npm install
     startCommand: npm start
     plan: free

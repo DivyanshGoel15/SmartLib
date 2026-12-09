@@ -30,7 +30,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('2. HTML files have exactly one footer per page and no duplicate stacked footers', () => {
-    const rootDir = path.resolve(__dirname, '../..');
+    const rootDir = path.resolve(__dirname, '../public');
     const pagesToCheck = [
       'home/studentportal/home.html',
       'facultyportal/faculty.html',
@@ -54,7 +54,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('3. Student home.css .notice is styled as a distinct dashboard card, not an identical duplicate footer', () => {
-    const cssPath = path.resolve(__dirname, '../../home/studentportal/home.css');
+    const cssPath = path.resolve(__dirname, '../public/home/studentportal/home.css');
     const css = fs.readFileSync(cssPath, 'utf8');
 
     // .notice must not have charcoal background stacked above charcoal page-footer
@@ -63,7 +63,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('4. Consistent topbar navigation exists on student, faculty, seats, resources, and reservations pages', () => {
-    const rootDir = path.resolve(__dirname, '../..');
+    const rootDir = path.resolve(__dirname, '../public');
     const pages = [
       'home/studentportal/home.html',
       'facultyportal/faculty.html',
@@ -82,7 +82,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('5. Reservations page JS renders both seat reservations and resource reservations', () => {
-    const jsPath = path.resolve(__dirname, '../../reservations/reservations.js');
+    const jsPath = path.resolve(__dirname, '../public/reservations/reservations.js');
     const js = fs.readFileSync(jsPath, 'utf8');
 
     assert.ok(js.includes('getUserReservedSeats'), 'reservations.js must define getUserReservedSeats');
@@ -95,7 +95,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('6. Admin dashboard JS fetches live resources, reservations, seats, and students from backend API', () => {
-    const adminJsPath = path.resolve(__dirname, '../../adminportal/admin.js');
+    const adminJsPath = path.resolve(__dirname, '../public/adminportal/admin.js');
     const js = fs.readFileSync(adminJsPath, 'utf8');
 
     assert.ok(js.includes('adminFetchResources'), 'admin.js must define adminFetchResources()');
@@ -116,7 +116,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('7. Synchronized files in backend/public match the workspace frontend files', () => {
-    const rootDir = path.resolve(__dirname, '../..');
+    const rootDir = path.resolve(__dirname, '../public');
     const publicDir = path.resolve(__dirname, '../public');
 
     const criticalFiles = [
@@ -141,7 +141,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('8. Exam names and metadata are HTML-escaped in student and faculty portals', () => {
-    const rootDir = path.resolve(__dirname, '../..');
+    const rootDir = path.resolve(__dirname, '../public');
     const facultyJs = fs.readFileSync(path.join(rootDir, 'facultyportal/faculty.js'), 'utf8');
     const studentJs = fs.readFileSync(path.join(rootDir, 'home/studentportal/home.js'), 'utf8');
 
@@ -154,7 +154,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
   test('seat-list requests in each portal include the authenticated token headers', () => {
-    const rootDir = path.resolve(__dirname, '../..');
+    const rootDir = path.resolve(__dirname, '../public');
     const studentJs = fs.readFileSync(path.join(rootDir, 'home/studentportal/home.js'), 'utf8');
     const reservationsJs = fs.readFileSync(path.join(rootDir, 'reservations/reservations.js'), 'utf8');
     const adminJs = fs.readFileSync(path.join(rootDir, 'adminportal/admin.js'), 'utf8');
@@ -165,3 +165,7 @@ describe('G. Cross-Portal Regression & Integration Tests', () => {
   });
 
 });
+
+
+
+

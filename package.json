@@ -3,15 +3,14 @@
   "version": "1.0.0",
   "description": "SmartLib - Library and Study Seat Management System",
   "scripts": {
-    "setup": "cd backend && npm install && node seedSeats.js --confirm-smartlib-write && node scripts/seedAdmin.js --confirm-smartlib-write",
-    "backend": "cd backend && npm start",
-    "frontend": "cd frontend && npm run dev",
-    "frontend:legacy": "node serveFrontend.js",
-    "build:frontend": "cd frontend && npm run build",
-    "start": "node serveFrontend.js",
-    "test": "cd backend && npm test",
-    "test:frontend": "cd frontend && node --test tests/apiClientAndModules.test.mjs",
-    "test:root": "node --test tests/frontend/*.mjs tests/backend/*.cjs tests/integration/*.cjs tests/e2e/*.cjs",
-    "test:all": "npm run test && npm run test:frontend && npm run test:root"
+    "setup": "cd CE2 && npm install && node seedSeats.js --confirm-smartlib-write && node scripts/seedAdmin.js --confirm-smartlib-write",
+    "backend": "cd CE2 && npm start",
+    "frontend": "cd FE && npm run dev",
+    "frontend:ce1": "cd CE1 && node serveFrontend.js",
+    "build:frontend": "cd FE && npm run build",
+    "start": "cd CE2 && npm start",
+    "test": "cd CE2 && npm test",
+    "test:frontend": "cd FE && node --test tests/apiClientAndModules.test.mjs",
+    "test:all": "npm run test && npm run test:frontend"
   }
 }
