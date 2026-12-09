@@ -23,7 +23,10 @@ const PORT = process.env.PORT || 5000;
 app.disable('x-powered-by');
 const corsOptions = resolveCorsOptions({
   ...process.env,
-  CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || process.env.CORS_ORIGINS
+  CLIENT_ORIGIN:
+    process.env.FRONTEND_URL ||
+    process.env.CLIENT_ORIGIN ||
+    process.env.CORS_ORIGINS
 });
 if (process.env.NODE_ENV !== 'production' && Array.isArray(corsOptions.origin)) {
   corsOptions.origin = Array.from(new Set([

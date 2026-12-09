@@ -1,5 +1,5 @@
 /**
- * SmartLib Shared API Client
+ * SmartLib Shared Axios API Client
  *
  * Stable exports for all feature API modules (authApi, resourcesApi, reservationsApi,
  * usersApi, examsApi, seatsApi):
@@ -14,15 +14,13 @@
  *   - API_BASE_URL
  *   - TOKEN_STORAGE_KEY ("smartlibToken")
  *   - setUnauthorizedHandler(handler)
- *
- * Automatically attaches `Authorization: Bearer <token>` from sessionStorage("smartlibToken"),
- * serializes `options.params` query parameters, sends/parses JSON, normalizes errors to expose
- * backend `message`, and clears token + notifies AuthContext when an authenticated request
- * receives HTTP 401.
  */
 
-export const TOKEN_STORAGE_KEY = 'smartlibToken';
-export const UNAUTHORIZED_EVENT = 'smartlib:unauthorized';
+import axios from 'axios';
+import { TOKEN_STORAGE_KEY, UNAUTHORIZED_EVENT } from '../utils/constants.js';
+import { normalizeApiError } from '../utils/errorHandler.js';
+
+export { TOKEN_STORAGE_KEY, UNAUTHORIZED_EVENT };
 
 const rawBaseUrl =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) ||
@@ -32,20 +30,11 @@ export const API_BASE_URL = String(rawBaseUrl).replace(/\/+$/, '');
 
 let unauthorizedHandler = null;
 
-/**
- * Registers a callback invoked when an authenticated request receives HTTP 401.
- * @param {Function|null} handler
- */
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = typeof handler === 'function' ? handler : null;
 }
 
 export class ApiError extends Error {
-  /**
-   * @param {string} message
-   * @param {number | { status?: number, data?: unknown }} statusOrOptions
-   * @param {unknown} data
-   */
   constructor(message, statusOrOptions = 0, data = null) {
     super(message || 'Request failed');
     this.name = 'ApiError';
@@ -60,9 +49,7 @@ export class ApiError extends Error {
 }
 
 function getStoredToken() {
-  if (typeof sessionStorage === 'undefined') {
-    return null;
-  }
+  if (typeof sessionStorage === 'undefined') return null;
   try {
     const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
     return token ? token.trim() : null;
@@ -72,37 +59,12 @@ function getStoredToken() {
 }
 
 function clearStoredToken() {
-  if (typeof sessionStorage === 'undefined') {
-    return;
-  }
+  if (typeof sessionStorage === 'undefined') return;
   try {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
   } catch {
     // Ignore storage access errors
   }
-}
-
-export function buildQueryString(params = {}) {
-  if (!params || typeof params !== 'object') {
-    return '';
-  }
-  const searchParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && String(value).trim() !== '') {
-      searchParams.set(key, String(value).trim());
-    }
-  });
-  const query = searchParams.toString();
-  return query ? `?${query}` : '';
-}
-
-function buildUrl(path, params) {
-  const query = buildQueryString(params);
-  if (/^https?:\/\//i.test(path)) {
-    return `${path}${query}`;
-  }
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return `${API_BASE_URL}${normalizedPath}${query}`;
 }
 
 function notifyUnauthorized() {
@@ -115,54 +77,39 @@ function notifyUnauthorized() {
   }
 }
 
-/**
- * Performs a JSON HTTP request against the SmartLib backend.
- * @param {string} path Relative API path (e.g. '/auth/me')
- * @param {RequestInit & { body?: unknown, params?: Record<string, unknown> }} [options]
- * @returns {Promise<any>}
- */
-export async function request(path, options = {}) {
-  const { headers: customHeaders = {}, body, params, ...rest } = options;
-  const token = getStoredToken();
+function cleanParams(params) {
+  if (!params || typeof params !== 'object') return undefined;
+  const cleaned = {};
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      cleaned[key] = String(value).trim();
+    }
+  });
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
 
-  const headers = {
-    Accept: 'application/json',
-    ...customHeaders,
+const fetchAdapter = async (config) => {
+  const fullUrl = axios.getUri(config);
+  const headersObj =
+    config.headers && typeof config.headers.toJSON === 'function'
+      ? config.headers.toJSON()
+      : { ...(config.headers || {}) };
+
+  const init = {
+    method: (config.method || 'GET').toUpperCase(),
+    headers: headersObj,
+    signal: config.signal,
   };
 
-  if (body !== undefined && !(typeof FormData !== 'undefined' && body instanceof FormData) && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json';
-  } else if (body === undefined && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json';
+  if (config.data !== undefined && init.method !== 'GET' && init.method !== 'HEAD') {
+    init.body =
+      (typeof FormData !== 'undefined' && config.data instanceof FormData) ||
+      typeof config.data === 'string'
+        ? config.data
+        : JSON.stringify(config.data);
   }
 
-  if (token && !headers.Authorization && !headers.authorization) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const fetchOptions = {
-    ...rest,
-    headers,
-  };
-
-  if (body !== undefined) {
-    fetchOptions.body =
-      (typeof FormData !== 'undefined' && body instanceof FormData) || typeof body === 'string'
-        ? body
-        : JSON.stringify(body);
-  }
-
-  let response;
-  try {
-    response = await fetch(buildUrl(path, params), fetchOptions);
-  } catch {
-    throw new ApiError(
-      `Unable to reach the SmartLib server at ${API_BASE_URL}. Please check your connection.`,
-      0,
-      null
-    );
-  }
-
+  const response = await globalThis.fetch(fullUrl, init);
   const contentType = response.headers.get('content-type') || '';
   let data = null;
   if (response.status !== 204) {
@@ -180,17 +127,86 @@ export async function request(path, options = {}) {
     }
   }
 
-  if (!response.ok || (data && data.success === false)) {
-    if (response.status === 401 && token) {
-      notifyUnauthorized();
-    }
-    const message =
-      (data && (data.message || data.error)) ||
-      `Request failed with status ${response.status}.`;
-    throw new ApiError(message, response.status, data);
+  const axiosResponse = {
+    data,
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+    config,
+  };
+
+  if (!response.ok) {
+    throw new axios.AxiosError(
+      `Request failed with status code ${response.status}`,
+      axios.AxiosError.ERR_BAD_RESPONSE,
+      config,
+      null,
+      axiosResponse
+    );
   }
 
-  return data;
+  return axiosResponse;
+};
+
+const axiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 15000,
+  adapter: typeof globalThis.fetch === 'function' ? fetchAdapter : undefined,
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
+});
+
+axiosInstance.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token && !config.headers.Authorization && !config.headers.authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  if (config.params) {
+    config.params = cleanParams(config.params);
+  }
+  return config;
+});
+
+axiosInstance.interceptors.response.use(
+  (response) => {
+    const data = response.data;
+    if (data && typeof data === 'object' && data.success === false) {
+      throw new ApiError(
+        data.message || data.error || 'Request failed.',
+        response.status,
+        data
+      );
+    }
+    return data;
+  },
+  (error) => {
+    if (error instanceof ApiError) {
+      return Promise.reject(error);
+    }
+    const hadToken = Boolean(error.config?.headers?.Authorization);
+    if (error.response?.status === 401 && hadToken) {
+      notifyUnauthorized();
+    }
+    const normalized = normalizeApiError(error, API_BASE_URL);
+    return Promise.reject(
+      new ApiError(normalized.message, normalized.status, normalized.data)
+    );
+  }
+);
+
+export function request(path, options = {}) {
+  const { method = 'GET', body, params, headers, signal, ...rest } = options;
+  return axiosInstance.request({
+    url: path,
+    method,
+    data: body,
+    params,
+    headers,
+    signal,
+    ...rest,
+  });
 }
 
 export function get(path, options = {}) {
