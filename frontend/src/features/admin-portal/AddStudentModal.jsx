@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createStudent } from '../../api/usersApi';
+import ErrorState from '../../components/feedback/ErrorState';
+import { toast } from '../../components/feedback/Toast';
+import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import Modal from '../../components/ui/Modal';
+import Select from '../../components/ui/Select';
 import { ACADEMIC_DEPARTMENTS, ACADEMIC_YEARS } from '../../constants/library';
-
-const DEPARTMENTS = ACADEMIC_DEPARTMENTS;
-const YEARS = ACADEMIC_YEARS;
 
 const INITIAL_FORM = {
   name: '',
@@ -14,54 +17,48 @@ const INITIAL_FORM = {
   password: '',
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Modal form for creating a new student account via Bearer JWT-authenticated POST /users/students.
+ * Preserves form inputs on submission errors and never logs or exposes passwords.
+ */
 export default function AddStudentModal({
-  isOpen = true,
+  isOpen = false,
   onClose,
   onSuccess,
-  onCreateStudent = createStudent,
 }) {
+  const formId = useId();
   const [form, setForm] = useState(INITIAL_FORM);
-  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setForm(INITIAL_FORM);
-    setError('');
+    setFieldErrors({});
+    setApiError('');
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !submittingRef.current) {
-        onClose?.();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const handleChange = (field) => (event) => {
+  const handleFieldChange = (field) => (event) => {
     const value = event.target.value;
     setForm((prev) => ({ ...prev, [field]: value }));
-    if (error) setError('');
-  };
-
-  const handleBackdropClick = (event) => {
-    if (event.target === event.currentTarget && !submitting) {
-      onClose?.();
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: '' }));
+    }
+    if (apiError) {
+      setApiError('');
     }
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError('');
+  const handleClose = () => {
+    if (submitting) return;
+    onClose?.();
+  };
 
+  const validateForm = () => {
+    const errors = {};
     const name = form.name.trim();
     const studentId = form.studentId.trim();
     const email = form.email.trim().toLowerCase();
@@ -69,181 +66,183 @@ export default function AddStudentModal({
     const year = form.year.trim();
     const password = form.password;
 
-    if (!name || !studentId || !email || !department || !password) {
-      setError('Please fill in all required fields.');
+    if (!name) {
+      errors.name = 'Student name is required.';
+    }
+    if (!studentId) {
+      errors.studentId = 'Student ID is required.';
+    }
+    if (!email) {
+      errors.email = 'Email address is required.';
+    } else if (!EMAIL_PATTERN.test(email)) {
+      errors.email = 'Enter a valid email address.';
+    }
+    if (!department) {
+      errors.department = 'Please select a department.';
+    }
+    if (year && !ACADEMIC_YEARS.includes(year)) {
+      errors.year = 'Academic year must be 1st Year, 2nd Year, 3rd Year, or 4th Year.';
+    }
+    if (!password) {
+      errors.password = 'Temporary password is required.';
+    } else if (password.length < 6) {
+      errors.password = 'Password must be at least 6 characters long.';
+    }
+
+    return errors;
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setApiError('');
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
-
-    submittingRef.current = true;
+    setFieldErrors({});
     setSubmitting(true);
+
     try {
       const payload = {
-        name,
-        studentId,
-        email,
-        department,
-        password,
+        name: form.name.trim(),
+        studentId: form.studentId.trim(),
+        email: form.email.trim().toLowerCase(),
+        department: form.department.trim(),
+        password: form.password,
       };
-      if (year) {
-        payload.year = year;
+      if (form.year.trim()) {
+        payload.year = form.year.trim();
       }
 
-      const response = await onCreateStudent(payload);
+      const response = await createStudent(payload);
+      const created = response?.data || response;
       setForm(INITIAL_FORM);
-      await onSuccess?.(response?.data || response);
+      toast.success(
+        created?.name
+          ? `Student "${created.name}" added to the directory.`
+          : 'Student added successfully.'
+      );
+      await onSuccess?.(created);
       onClose?.();
     } catch (err) {
-      setError(err?.message || 'Failed to add student. Please try again.');
+      const message = err?.message || 'Failed to add student. Please try again.';
+      setApiError(message);
+
+      const lower = message.toLowerCase();
+      if (lower.includes('email')) {
+        setFieldErrors((prev) => ({ ...prev, email: message }));
+      } else if (lower.includes('student id')) {
+        setFieldErrors((prev) => ({ ...prev, studentId: message }));
+      }
     } finally {
-      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <div
-      className="sl-admin-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="add-student-modal-title"
-      onClick={handleBackdropClick}
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="Add Student"
+      description="Create a student account authenticated for SmartLib portal access."
+      maxWidth="max-w-xl"
+      actions={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClose}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            loading={submitting}
+          >
+            {submitting ? 'Adding Student...' : 'Add Student'}
+          </Button>
+        </>
+      }
     >
-      <div className="sl-admin-modal-card">
-        <button
-          type="button"
-          className="sl-admin-modal-close"
-          aria-label="Close modal"
+      <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-4">
+        {apiError && (
+          <ErrorState title="Could not create student" message={apiError} />
+        )}
+
+        <Input
+          label="Student Name"
+          placeholder="e.g. Rahul Sharma"
+          value={form.name}
+          onChange={handleFieldChange('name')}
+          error={fieldErrors.name}
           disabled={submitting}
-          onClick={() => onClose?.()}
-        >
-          ×
-        </button>
+          required
+        />
 
-        <p className="sl-eyebrow">STUDENT MANAGEMENT</p>
-        <h2 id="add-student-modal-title">Add student.</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Student ID"
+            placeholder="e.g. STU2026001"
+            value={form.studentId}
+            onChange={handleFieldChange('studentId')}
+            error={fieldErrors.studentId}
+            disabled={submitting}
+            required
+          />
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="sl-admin-field">
-            <label htmlFor="admin-student-name">Student Name *</label>
-            <input
-              id="admin-student-name"
-              type="text"
-              placeholder="e.g. Rahul Sharma"
-              value={form.name}
-              onChange={handleChange('name')}
-              disabled={submitting}
-              required
-            />
-          </div>
+          <Input
+            label="Email"
+            type="email"
+            placeholder="student@university.edu"
+            value={form.email}
+            onChange={handleFieldChange('email')}
+            error={fieldErrors.email}
+            disabled={submitting}
+            required
+          />
+        </div>
 
-          <div className="sl-admin-two-col">
-            <div className="sl-admin-field">
-              <label htmlFor="admin-student-id">Student ID *</label>
-              <input
-                id="admin-student-id"
-                type="text"
-                placeholder="e.g. STU2026001"
-                value={form.studentId}
-                onChange={handleChange('studentId')}
-                disabled={submitting}
-                required
-              />
-            </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Department"
+            placeholder="Select department"
+            options={ACADEMIC_DEPARTMENTS}
+            value={form.department}
+            onChange={handleFieldChange('department')}
+            error={fieldErrors.department}
+            disabled={submitting}
+            required
+          />
 
-            <div className="sl-admin-field">
-              <label htmlFor="admin-student-email">Email *</label>
-              <input
-                id="admin-student-email"
-                type="email"
-                placeholder="student@example.com"
-                value={form.email}
-                onChange={handleChange('email')}
-                disabled={submitting}
-                required
-              />
-            </div>
-          </div>
+          <Select
+            label="Year (Optional)"
+            placeholder="Default (1st Year)"
+            options={ACADEMIC_YEARS}
+            value={form.year}
+            onChange={handleFieldChange('year')}
+            error={fieldErrors.year}
+            disabled={submitting}
+          />
+        </div>
 
-          <div className="sl-admin-two-col">
-            <div className="sl-admin-field">
-              <label htmlFor="admin-student-department">Department *</label>
-              <select
-                id="admin-student-department"
-                value={form.department}
-                onChange={handleChange('department')}
-                disabled={submitting}
-                required
-              >
-                <option value="">Select department</option>
-                {DEPARTMENTS.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sl-admin-field">
-              <label htmlFor="admin-student-year">Year (Optional)</label>
-              <select
-                id="admin-student-year"
-                value={form.year}
-                onChange={handleChange('year')}
-                disabled={submitting}
-              >
-                <option value="">Default (1st Year)</option>
-                {YEARS.map((yr) => (
-                  <option key={yr} value={yr}>
-                    {yr}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="sl-admin-field">
-            <label htmlFor="admin-student-password">Temporary Password *</label>
-            <input
-              id="admin-student-password"
-              type="password"
-              placeholder="Minimum 6 characters"
-              value={form.password}
-              onChange={handleChange('password')}
-              disabled={submitting}
-              required
-            />
-          </div>
-
-          {error && (
-            <div className="sl-error-box sl-admin-modal-error" role="alert">
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="sl-admin-modal-actions">
-            <button
-              type="button"
-              className="sl-admin-secondary-btn"
-              disabled={submitting}
-              onClick={() => onClose?.()}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="sl-admin-primary-btn"
-              disabled={submitting}
-            >
-              {submitting ? 'Adding Student...' : 'Add Student →'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <Input
+          label="Temporary Password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Minimum 6 characters"
+          value={form.password}
+          onChange={handleFieldChange('password')}
+          error={fieldErrors.password}
+          disabled={submitting}
+          required
+        />
+      </form>
+    </Modal>
   );
 }
