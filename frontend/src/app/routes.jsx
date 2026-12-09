@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import ComingSoon from '../components/common/ComingSoon';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import LoadingState from '../components/feedback/LoadingState';
-import DashboardLayout from '../components/layout/DashboardLayout';
+import DashboardLayout from '../components/Layout/DashboardLayout';
 import NotFoundPage from '../pages/NotFoundPage';
 import LandingPage from '../pages/public/LandingPage';
 import LoginPage from '../pages/public/LoginPage';
@@ -67,20 +67,33 @@ const ReservationsSlot = createFeatureSlot({
   title: 'Reservations',
 });
 
-const SeatsSlot = createFeatureSlot({
-  folders: ['seats'],
-  title: 'Study Seats',
-});
+const LazySeatsRoutes = lazy(() => import('../features/seats/seatsRoutes.jsx'));
+const LazyFacultyRoutes = lazy(() => import('../features/faculty-portal/facultyRoutes.jsx'));
+const LazyAdminRoutes = lazy(() => import('../features/admin-portal/adminRoutes.jsx'));
 
-const FacultySlot = createFeatureSlot({
-  folders: ['faculty-portal', 'faculty'],
-  title: 'Faculty Portal',
-});
+function SeatsSlot() {
+  return (
+    <Suspense fallback={<LoadingState message="Loading Study Seats..." />}>
+      <LazySeatsRoutes />
+    </Suspense>
+  );
+}
 
-const AdminSlot = createFeatureSlot({
-  folders: ['admin-portal', 'admin'],
-  title: 'Admin Portal',
-});
+function FacultySlot() {
+  return (
+    <Suspense fallback={<LoadingState message="Loading Faculty Portal..." />}>
+      <LazyFacultyRoutes />
+    </Suspense>
+  );
+}
+
+function AdminSlot() {
+  return (
+    <Suspense fallback={<LoadingState message="Loading Admin Portal..." />}>
+      <LazyAdminRoutes />
+    </Suspense>
+  );
+}
 
 export default function AppRoutes() {
   return (

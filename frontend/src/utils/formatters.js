@@ -1,5 +1,22 @@
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses ISO timestamps and YYYY-MM-DD date strings without UTC off-by-one-day drift.
+ */
 export function parseDate(value) {
   if (!value) return null;
+  if (typeof value === 'string' && DATE_ONLY_PATTERN.test(value.trim())) {
+    const [year, month, day] = value.trim().split('-').map(Number);
+    const localDate = new Date(year, month - 1, day);
+    if (
+      localDate.getFullYear() !== year ||
+      localDate.getMonth() + 1 !== month ||
+      localDate.getDate() !== day
+    ) {
+      return null;
+    }
+    return localDate;
+  }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }

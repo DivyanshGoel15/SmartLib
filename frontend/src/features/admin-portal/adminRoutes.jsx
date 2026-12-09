@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../../components/common/ProtectedRoute';
-import AdminDashboardPage from './AdminDashboardPage';
+import AdminDashboardPage from '../../pages/admin/AdminDashboardPage';
 
 export const ADMIN_ALLOWED_ROLES = ['library_admin', 'admin'];
 

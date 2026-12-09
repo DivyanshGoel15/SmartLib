@@ -56,13 +56,13 @@ SmartLib/
 │   │   ├── components/
 │   │   │   ├── ui/      # Button, Input, Select, Card, Modal, Badge, Table, Tabs, Spinner, Skeleton
 │   │   │   ├── feedback/# ErrorState, EmptyState, LoadingState, Toast
-│   │   │   ├── layout/  # Navbar, Sidebar, PageHeader, PageContainer, DashboardLayout
+│   │   │   ├── Layout/  # Navbar, Sidebar, PageHeader, PageContainer, DashboardLayout
 │   │   │   └── common/  # ProtectedRoute, ComingSoon, and legacy compatibility wrappers
 │   │   ├── constants/   # library.js (shared academic departments and years)
 │   │   ├── context/     # AuthContext.jsx
-│   │   ├── features/    # Feature modules (resources, reservations, seats, admin-portal, faculty-portal)
-│   │   ├── hooks/       # useAuth.js, useApi.js
-│   │   ├── pages/       # public/, student/, resources/, reservations/, NotFoundPage
+│   │   ├── features/    # Feature modules (admin-portal, faculty-portal, seats, resources, reservations)
+│   │   ├── hooks/       # useAuth.js
+│   │   ├── pages/       # public/, student/, admin/, faculty/, seats/, resources/, reservations/, NotFoundPage
 │   │   ├── styles/      # index.css (Tailwind v4), theme.css (CSS design tokens)
 │   │   └── utils/       # constants.js, errorHandler.js, formatters.js
 │   ├── .env.example
@@ -283,6 +283,31 @@ All reservation endpoints require `authenticate` (valid Bearer JWT). Non-admin c
 
 ---
 
+## Admin Portal, Faculty Portal & Study Seats
+
+- **Admin Portal (`/admin`):** Restricted to `library_admin` and `admin` roles (`AdminDashboardPage.jsx`, `StudentDirectory.jsx`, `AddStudentModal.jsx`). Supports debounced student search, department filtering, student account creation (`POST /api/users/students`), and active-reservation-guarded student deletion (`DELETE /api/users/:id`).
+- **Faculty Portal (`/faculty`):** Accessible to `faculty`, `library_admin`, and `admin` roles (`FacultyDashboardPage.jsx`, `FacultyPortalPage.jsx`, `AddExamModal.jsx`, `ExamList.jsx`). Supports department/year/keyword exam filtering, date-range and academic-year validation, and creator/department-scoped deletion.
+- **Study Seats & Priority Queue (`/seats`):** Accessible to all authenticated roles (`SeatsPage.jsx`, `SeatMapPage.jsx`, `SeatGrid.jsx`, `SeatLegend.jsx`, `PriorityQueuePanel.jsx`). Supports zone/grid occupancy visualization, student seat booking (`PUT /api/seats/:seatCode/occupy`), exam-priority queue joining (`POST /api/seats/:seatCode/queue`), and atomic release/auto-allocation (`PUT /api/seats/:seatCode/release`). Queue priority equals `+100` for active or upcoming department examinations plus `academicYearRank * 10`, breaking ties by arrival time.
+
+### Users, Exams & Seats API Endpoints
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/users/students` | `library_admin`, `admin` | List/filter student accounts by `department` and `search` |
+| `POST` | `/api/users/students` | `library_admin`, `admin` | Create a student account |
+| `DELETE` | `/api/users/:id` | `library_admin`, `admin` | Delete a non-admin student account without active reservations |
+| `GET` | `/api/exams` | Public | List exams with optional `department`, `year`, and `search` filters |
+| `GET` | `/api/exams/department/:dept` | Public | List exams for a department (and optional `year`) |
+| `POST` | `/api/exams` | `faculty`, `library_admin`, `admin` | Schedule an exam (faculty scoped to own department) |
+| `DELETE` | `/api/exams/:id` | `faculty`, `library_admin`, `admin` | Delete an exam (faculty scoped to own created exams) |
+| `GET` | `/api/seats` | Authenticated | List seats (and waiting queues) with optional `department` filter |
+| `PUT` | `/api/seats/:seatCode/occupy` | `student` | Book an available seat in the student's department |
+| `PUT` | `/api/seats/:seatCode/release` | Occupant or `library_admin`/`admin` | Release seat and auto-allocate to highest-priority eligible waiter |
+| `POST` | `/api/seats/:seatCode/queue` | `student` | Join occupied seat waiting queue with server-computed priority |
+| `DELETE` | `/api/seats/:seatCode/queue/:studentId` | Self or `library_admin`/`admin` | Leave a seat waiting queue |
+
+---
+
 ## Testing
 
 See [`tests/README.md`](./tests/README.md) for the complete test structure. Quick commands:
@@ -297,8 +322,11 @@ cd backend && node --test test/anviResourcesReservationsSecurity.test.js
 # Frontend API client & module tests (4 tests)
 cd frontend && node --test tests/apiClientAndModules.test.mjs
 
-# Root-level frontend, backend, integration & E2E suites (20 tests)
+# Root-level frontend, backend, integration & E2E suites (28 tests)
 npm run test:root
+
+# Run all configured suites together
+npm run test:all
 
 # Frontend production build check
 cd frontend && npm run build

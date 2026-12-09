@@ -12,6 +12,15 @@ import {
   EXAM_YEARS,
   RESOURCE_DEPARTMENTS
 } from '../../frontend/src/constants/library.js';
+import {
+  ACADEMIC_YEARS as UTILS_ACADEMIC_YEARS,
+  DEPARTMENTS as UTILS_DEPARTMENTS
+} from '../../frontend/src/utils/constants.js';
+import {
+  formatDate,
+  formatRoleLabel,
+  parseDate
+} from '../../frontend/src/utils/formatters.js';
 
 describe('Frontend Resource Helpers & Shared Constants', () => {
   test('shared constants expose expected academic departments and years', () => {
@@ -19,6 +28,21 @@ describe('Frontend Resource Helpers & Shared Constants', () => {
     assert.ok(RESOURCE_DEPARTMENTS.includes('AI & ML'));
     assert.deepEqual(ACADEMIC_YEARS, ['1st Year', '2nd Year', '3rd Year', '4th Year']);
     assert.equal(EXAM_YEARS[0], 'All Years');
+    assert.deepEqual(UTILS_DEPARTMENTS, ACADEMIC_DEPARTMENTS);
+    assert.deepEqual(UTILS_ACADEMIC_YEARS, ACADEMIC_YEARS);
+  });
+
+  test('formatters parse YYYY-MM-DD in local calendar without off-by-one drift and format roles', () => {
+    const parsed = parseDate('2026-12-09');
+    assert.ok(parsed instanceof Date);
+    assert.equal(parsed.getFullYear(), 2026);
+    assert.equal(parsed.getMonth(), 11);
+    assert.equal(parsed.getDate(), 9);
+    assert.equal(parseDate('2026-02-31'), null);
+    assert.equal(formatDate('invalid-date'), '—');
+    assert.equal(formatRoleLabel('library_admin'), 'Library Admin');
+    assert.equal(formatRoleLabel('faculty'), 'Faculty');
+    assert.equal(formatRoleLabel('student'), 'Student');
   });
 
   test('getResourceId resolves customId, id, or _id consistently', () => {

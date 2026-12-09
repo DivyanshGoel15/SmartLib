@@ -14,11 +14,41 @@ describe('Integration: Express App Routing, Health, CORS & DB Guard', () => {
     assert.equal(rootRes.json.message, 'SmartLib Backend API is running');
     assert.ok(rootRes.json.endpoints.resources);
     assert.ok(rootRes.json.endpoints.reservations);
+    assert.ok(rootRes.json.endpoints.seats);
+    assert.ok(rootRes.json.endpoints.exams);
+    assert.ok(rootRes.json.endpoints.users);
 
     const healthRes = await injectRequest(app, { method: 'GET', url: '/api/health' });
     assert.equal(healthRes.status, 200);
     assert.equal(healthRes.json.status, 'ok');
     assert.ok(healthRes.json.database);
+  });
+
+  test('protected endpoints reject unauthenticated callers with 401 when database is available', async () => {
+    const mongoose = require('../../tests/helpers/expressTestClient.cjs').requireBackendModule('mongoose');
+    const origDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+
+    try {
+      const usersRes = await injectRequest(app, { method: 'GET', url: '/api/users/students' });
+      assert.equal(usersRes.status, 401);
+
+      const seatsRes = await injectRequest(app, { method: 'GET', url: '/api/seats' });
+      assert.equal(seatsRes.status, 401);
+
+      const examPostRes = await injectRequest(app, {
+        method: 'POST',
+        url: '/api/exams',
+        body: { name: 'Unauth Exam', department: 'CSE', startDate: '2026-12-10' }
+      });
+      assert.equal(examPostRes.status, 401);
+    } finally {
+      if (origDesc) {
+        Object.defineProperty(mongoose.connection, 'readyState', origDesc);
+      } else {
+        delete mongoose.connection.readyState;
+      }
+    }
   });
 
   test('unknown routes return JSON 404 from centralized error handler', async () => {

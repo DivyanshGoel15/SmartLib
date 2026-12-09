@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Exam = require('../models/Exam');
+const { isAcademicYear } = require('../utils/academicYears');
 const { escapeRegex } = require('../utils/regex');
 
 /**
@@ -182,6 +183,14 @@ const createExam = async (req, res, next) => {
       });
     }
 
+    const normalizedYear = typeof year === 'string' && year.trim() ? year.trim() : 'All Years';
+    if (normalizedYear !== 'All Years' && !isAcademicYear(normalizedYear)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Academic year must be All Years, 1st Year, 2nd Year, 3rd Year, or 4th Year.'
+      });
+    }
+
     // Departmental check: Faculty may only schedule exams for their own department
     if (role === 'faculty') {
       const userDept = (req.user.department || '').trim().toLowerCase();
@@ -194,17 +203,24 @@ const createExam = async (req, res, next) => {
       }
     }
 
-    if (!startDate) {
+    if (typeof startDate !== 'string' || !startDate.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Exam start date is required.'
       });
     }
 
-    // Default endDate to startDate if not provided (single-day exam)
-    const effectiveEndDate = endDate || startDate;
+    if (endDate !== undefined && typeof endDate !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Exam end date must be a string.'
+      });
+    }
 
-    const startObj = new Date(startDate);
+    // Default endDate to startDate if not provided (single-day exam)
+    const effectiveEndDate = endDate && endDate.trim() ? endDate.trim() : startDate.trim();
+
+    const startObj = new Date(startDate.trim());
     const endObj = new Date(effectiveEndDate);
 
     if (isNaN(startObj.getTime())) {
@@ -241,7 +257,7 @@ const createExam = async (req, res, next) => {
     const exam = await Exam.create({
       name: name.trim(),
       department: department.trim(),
-      year: year ? year.trim() : 'All Years',
+      year: normalizedYear,
       startDate: startObj,
       endDate: endObj,
       time: time ? time.trim() : '',

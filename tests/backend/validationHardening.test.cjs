@@ -8,10 +8,14 @@ process.env.JWT_SECRET = 'smartlib-root-backend-test-secret-key';
 
 const { login } = require('../../backend/controllers/authController');
 const { getExamsByDepartment, createExam } = require('../../backend/controllers/examController');
+const { createStudent, deleteUser } = require('../../backend/controllers/userController');
 const { createResource, updateResource } = require('../../backend/controllers/resourceController');
 const { getReservations, createReservation } = require('../../backend/controllers/reservationController');
 const seatRoutes = require('../../backend/routes/seatRoutes');
+const Exam = require('../../backend/models/Exam');
 const Resource = require('../../backend/models/Resource');
+const Reservation = require('../../backend/models/Reservation');
+const User = require('../../backend/models/User');
 
 function createMockRes() {
   return {
@@ -123,5 +127,95 @@ describe('Backend Input Type & Query Validation Hardening', () => {
     const res = createMockRes();
     await handler({ query: { department: { $ne: 'CSE' } } }, res, err => { throw err; });
     assert.equal(res.statusCode, 400);
+  });
+
+  test('createExam validates startDate/endDate types, academic year, and defaults blank optional fields', async () => {
+    const baseUser = { _id: new mongoose.Types.ObjectId(), role: 'faculty', department: 'CSE', name: 'Prof' };
+
+    const badYearRes = createMockRes();
+    await createExam(
+      { user: baseUser, body: { name: 'OS', department: 'CSE', year: '5th Year', startDate: '2026-12-10' } },
+      badYearRes,
+      err => { throw err; }
+    );
+    assert.equal(badYearRes.statusCode, 400);
+
+    const badDateTypeRes = createMockRes();
+    await createExam(
+      { user: baseUser, body: { name: 'OS', department: 'CSE', startDate: { $gt: '' } } },
+      badDateTypeRes,
+      err => { throw err; }
+    );
+    assert.equal(badDateTypeRes.statusCode, 400);
+
+    const origCreate = Exam.create;
+    let capturedPayload = null;
+    Exam.create = async payload => {
+      capturedPayload = payload;
+      return payload;
+    };
+
+    try {
+      const okRes = createMockRes();
+      await createExam(
+        { user: baseUser, body: { name: 'OS', department: 'CSE', year: '   ', startDate: '2026-12-10', endDate: '   ' } },
+        okRes,
+        err => { throw err; }
+      );
+      assert.equal(okRes.statusCode, 201);
+      assert.equal(capturedPayload.year, 'All Years');
+      assert.equal(capturedPayload.startDate.getTime(), capturedPayload.endDate.getTime());
+    } finally {
+      Exam.create = origCreate;
+    }
+  });
+
+  test('createStudent rejects invalid year and deleteUser protects admins and active-reservation students', async () => {
+    const resBadYear = createMockRes();
+    await createStudent(
+      {
+        body: {
+          name: 'Student One',
+          studentId: 'STU99',
+          email: 's99@university.edu',
+          department: 'CSE',
+          year: 'Postdoc',
+          password: 'Password1!'
+        }
+      },
+      resBadYear,
+      err => { throw err; }
+    );
+    assert.equal(resBadYear.statusCode, 400);
+
+    const origFindById = User.findById;
+    const origFindOne = User.findOne;
+    const origResFindOne = Reservation.findOne;
+
+    try {
+      User.findById = async () => ({
+        _id: new mongoose.Types.ObjectId(),
+        role: 'library_admin',
+        email: 'admin@university.edu'
+      });
+      const resAdmin = createMockRes();
+      await deleteUser({ params: { id: String(new mongoose.Types.ObjectId()) } }, resAdmin, err => { throw err; });
+      assert.equal(resAdmin.statusCode, 403);
+
+      User.findById = async () => ({
+        _id: new mongoose.Types.ObjectId(),
+        role: 'student',
+        studentId: 'STU001',
+        email: 'stu@university.edu'
+      });
+      Reservation.findOne = async () => ({ _id: new mongoose.Types.ObjectId(), status: 'active' });
+      const resActive = createMockRes();
+      await deleteUser({ params: { id: String(new mongoose.Types.ObjectId()) } }, resActive, err => { throw err; });
+      assert.equal(resActive.statusCode, 400);
+    } finally {
+      User.findById = origFindById;
+      User.findOne = origFindOne;
+      Reservation.findOne = origResFindOne;
+    }
   });
 });

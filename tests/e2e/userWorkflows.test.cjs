@@ -95,6 +95,15 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
       currentOccupant: {},
       waitingQueue: [],
       __v: 0
+    },
+    {
+      _id: new mongoose.Types.ObjectId(),
+      seatCode: 'ECE-S01',
+      department: 'ECE',
+      status: 'available',
+      currentOccupant: {},
+      waitingQueue: [],
+      __v: 0
     }
   ];
 
@@ -108,7 +117,51 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
     Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
 
     stubMethod(User, 'findById', async id => users.find(u => String(u._id) === String(id)) || null);
-    stubMethod(User, 'findOne', async query => users.find(u => u.studentId === query.studentId) || null);
+    stubMethod(User, 'findOne', async query => {
+      if (query.$or) {
+        return users.find(u =>
+          query.$or.some(cond =>
+            (cond.email && u.email === cond.email) ||
+            (cond.studentId && u.studentId === cond.studentId)
+          )
+        ) || null;
+      }
+      return users.find(u =>
+        (!query.studentId || u.studentId === query.studentId) &&
+        (!query.email || u.email === query.email)
+      ) || null;
+    });
+    stubMethod(User, 'find', query => {
+      const matched = users.filter(u => {
+        if (query.role && u.role !== query.role) return false;
+        if (query.department && !(query.department instanceof RegExp ? query.department.test(u.department) : u.department === query.department)) return false;
+        return true;
+      });
+      return { sort: async () => matched };
+    });
+    stubMethod(User, 'create', async payload => {
+      const doc = {
+        _id: new mongoose.Types.ObjectId(),
+        ...payload,
+        toJSON() {
+          return {
+            id: String(this._id),
+            name: this.name,
+            email: this.email,
+            studentId: this.studentId,
+            department: this.department,
+            year: this.year,
+            role: this.role
+          };
+        },
+        async deleteOne() {
+          const idx = users.findIndex(u => String(u._id) === String(this._id));
+          if (idx !== -1) users.splice(idx, 1);
+        }
+      };
+      users.push(doc);
+      return doc;
+    });
 
     stubMethod(Resource, 'countDocuments', async () => resources.length);
     stubMethod(Resource, 'find', filter => {
@@ -163,7 +216,11 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
         (!query.customId || r.customId === query.customId) &&
         (!query.userId || r.userId === query.userId) &&
         (!query.resourceId || r.resourceId === query.resourceId) &&
-        (!query.status || r.status === query.status)
+        (!query.status || r.status === query.status) &&
+        (!query.$or || query.$or.some(cond =>
+          (cond.userId && r.userId === cond.userId) ||
+          (cond.userEmail && r.userEmail === cond.userEmail)
+        ))
       ) || null
     );
     stubMethod(Reservation, 'countDocuments', async query =>
@@ -212,10 +269,28 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
     });
 
     stubMethod(Exam, 'create', async payload => {
-      const doc = { _id: new mongoose.Types.ObjectId(), ...payload };
+      const doc = {
+        _id: new mongoose.Types.ObjectId(),
+        customId: `EXAM${exams.length + 1}`,
+        ...payload,
+        async deleteOne() {
+          const idx = exams.findIndex(e => String(e._id) === String(this._id));
+          if (idx !== -1) exams.splice(idx, 1);
+        }
+      };
       exams.push(doc);
       return doc;
     });
+    stubMethod(Exam, 'find', query => {
+      const matched = exams.filter(e => {
+        if (query.department && !(query.department instanceof RegExp ? query.department.test(e.department) : e.department === query.department)) return false;
+        if (query.year && e.year !== query.year) return false;
+        return true;
+      });
+      return { sort: async () => matched };
+    });
+    stubMethod(Exam, 'findById', async id => exams.find(e => String(e._id) === String(id)) || null);
+    stubMethod(Exam, 'findOne', async query => exams.find(e => e.customId === query.customId) || null);
     stubMethod(Exam, 'exists', async query =>
       exams.some(e => e.department === query.department)
     );
@@ -234,6 +309,7 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
       const seat = seats.find(s => s.seatCode === filter.seatCode || (filter._id && String(s._id) === String(filter._id)));
       if (!seat) return null;
       if (filter.status && seat.status !== filter.status) return null;
+      if (filter.department && seat.department !== filter.department) return null;
       if (update.$set) Object.assign(seat, update.$set);
       if (update.$push?.waitingQueue?.$each) {
         seat.waitingQueue.push(...update.$push.waitingQueue.$each);
@@ -395,5 +471,121 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
     });
     assert.equal(relRes.status, 200);
     assert.equal(relRes.json.assignedStudent.studentName, 'Riya Senior');
+  });
+
+  test('4. Admin student management enforces role guards, duplicates, and deletion rules', async () => {
+    const nonAdminRes = await injectRequest(app, {
+      method: 'GET',
+      url: '/api/users/students',
+      headers: { Authorization: `Bearer ${facultyToken}` }
+    });
+    assert.equal(nonAdminRes.status, 403);
+
+    const listRes = await injectRequest(app, {
+      method: 'GET',
+      url: '/api/users/students?department=CSE',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(listRes.status, 200);
+    assert.equal(listRes.json.count, 2);
+
+    const createRes = await injectRequest(app, {
+      method: 'POST',
+      url: '/api/users/students',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: {
+        name: 'Karan Mehta',
+        studentId: 'STU003',
+        email: 'karan@university.edu',
+        department: 'CSE',
+        year: '2nd Year',
+        password: 'Password1!'
+      }
+    });
+    assert.equal(createRes.status, 201);
+    assert.equal(createRes.json.data.studentId, 'STU003');
+
+    const dupRes = await injectRequest(app, {
+      method: 'POST',
+      url: '/api/users/students',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: {
+        name: 'Duplicate Karan',
+        studentId: 'STU003',
+        email: 'karan2@university.edu',
+        department: 'CSE',
+        password: 'Password1!'
+      }
+    });
+    assert.equal(dupRes.status, 409);
+
+    const delOk = await injectRequest(app, {
+      method: 'DELETE',
+      url: `/api/users/${createRes.json.data.id}`,
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(delOk.status, 200);
+
+    // Student with active reservation (Anvi Student holding RES002 from test 1) cannot be deleted
+    const delBlocked = await injectRequest(app, {
+      method: 'DELETE',
+      url: `/api/users/${String(studentId)}`,
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(delBlocked.status, 400);
+  });
+
+  test('5. Faculty exam lifecycle & seat cross-department/queue-conflict/admin-release edge cases', async () => {
+    const listExams = await injectRequest(app, {
+      method: 'GET',
+      url: '/api/exams?department=CSE&year=4th%20Year'
+    });
+    assert.equal(listExams.status, 200);
+    assert.equal(listExams.json.count, 1);
+
+    const createdExamId = String(listExams.json.data[0]._id);
+
+    // Student cannot delete exam
+    const studentDel = await injectRequest(app, {
+      method: 'DELETE',
+      url: `/api/exams/${createdExamId}`,
+      headers: { Authorization: `Bearer ${studentToken}` }
+    });
+    assert.equal(studentDel.status, 403);
+
+    // Creator faculty deletes exam
+    const facultyDel = await injectRequest(app, {
+      method: 'DELETE',
+      url: `/api/exams/${createdExamId}`,
+      headers: { Authorization: `Bearer ${facultyToken}` }
+    });
+    assert.equal(facultyDel.status, 200);
+
+    // Riya Senior currently occupies CSE-S01 from test 3; cannot join queue while occupying a seat
+    const queueWhileOccupying = await injectRequest(app, {
+      method: 'POST',
+      url: '/api/seats/CSE-S01/queue',
+      headers: { Authorization: `Bearer ${secondStudentToken}` },
+      body: {}
+    });
+    assert.equal(queueWhileOccupying.status, 409);
+
+    // Anvi Student (CSE) cannot occupy an ECE seat
+    const crossDeptSeat = await injectRequest(app, {
+      method: 'PUT',
+      url: '/api/seats/ECE-S01/occupy',
+      headers: { Authorization: `Bearer ${studentToken}` },
+      body: {}
+    });
+    assert.equal(crossDeptSeat.status, 409);
+
+    // Admin can release CSE-S01 to return it to available when queue is empty
+    const adminRelease = await injectRequest(app, {
+      method: 'PUT',
+      url: '/api/seats/CSE-S01/release',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(adminRelease.status, 200);
+    assert.equal(adminRelease.json.seat.status, 'available');
   });
 });

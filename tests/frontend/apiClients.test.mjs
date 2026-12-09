@@ -71,6 +71,138 @@ describe('Frontend API Clients & Security', () => {
     }
   });
 
+  test('examsApi and usersApi omit blank optional fields and send Bearer JWT', async () => {
+    const calls = [];
+    const origFetch = globalThis.fetch;
+    const origSessionStorage = globalThis.sessionStorage;
+
+    globalThis.sessionStorage = createStorageMock({ smartlibToken: 'staff-jwt-token' });
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ success: true, data: {} }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      });
+    };
+
+    try {
+      const examsApi = await import('../../frontend/src/api/examsApi.js');
+      const usersApi = await import('../../frontend/src/api/usersApi.js');
+
+      await examsApi.createExam({
+        name: '  DBMS Midterm ',
+        department: ' CSE ',
+        year: '   ',
+        startDate: ' 2026-12-15 ',
+        endDate: '',
+        time: '  ',
+        venue: ' Hall 101 ',
+        facultyName: ''
+      });
+      assert.equal(calls[0].url, 'http://localhost:5000/api/exams');
+      assert.equal(calls[0].method, 'POST');
+      assert.equal(calls[0].headers.Authorization, 'Bearer staff-jwt-token');
+      assert.deepEqual(calls[0].body, {
+        name: 'DBMS Midterm',
+        department: 'CSE',
+        startDate: '2026-12-15',
+        venue: 'Hall 101'
+      });
+
+      await examsApi.deleteExam('EXAM001');
+      assert.equal(calls[1].url, 'http://localhost:5000/api/exams/EXAM001');
+      assert.equal(calls[1].method, 'DELETE');
+
+      await usersApi.createStudent({
+        name: ' Priya Nair ',
+        studentId: ' STU2026 ',
+        email: ' PRIYA@UNIVERSITY.EDU ',
+        department: ' ECE ',
+        year: ' ',
+        password: 'Password1!'
+      });
+      assert.equal(calls[2].url, 'http://localhost:5000/api/users/students');
+      assert.equal(calls[2].method, 'POST');
+      assert.deepEqual(calls[2].body, {
+        name: 'Priya Nair',
+        studentId: 'STU2026',
+        email: 'priya@university.edu',
+        department: 'ECE',
+        password: 'Password1!'
+      });
+
+      await usersApi.deleteStudent('STU2026');
+      assert.equal(calls[3].url, 'http://localhost:5000/api/users/STU2026');
+      assert.equal(calls[3].method, 'DELETE');
+    } finally {
+      globalThis.fetch = origFetch;
+      globalThis.sessionStorage = origSessionStorage;
+    }
+  });
+
+  test('seatsApi handles booking, release/auto-allocate, queue join/leave, and priority ranking', async () => {
+    const calls = [];
+    const origFetch = globalThis.fetch;
+    const origSessionStorage = globalThis.sessionStorage;
+
+    globalThis.sessionStorage = createStorageMock({ smartlibToken: 'seat-jwt-token' });
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null });
+      if (init.method === 'GET') {
+        return new Response(
+          JSON.stringify([
+            {
+              seatCode: 'CSE-S01',
+              department: 'CSE',
+              status: 'occupied',
+              waitingQueue: [
+                { studentId: 'S1', studentName: 'Junior', year: '1st Year', hasExamSoon: false, priorityScore: 10, joinedAt: '2026-12-09T10:00:00Z' },
+                { studentId: 'S2', studentName: 'Senior Exam', year: '4th Year', hasExamSoon: true, priorityScore: 140, joinedAt: '2026-12-09T10:05:00Z' }
+              ]
+            }
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({ success: true, message: 'OK' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      });
+    };
+
+    try {
+      const seatsApi = await import('../../frontend/src/api/seatsApi.js');
+
+      assert.equal(seatsApi.computeQueuePriorityScore('4th Year', true), 140);
+      assert.equal(seatsApi.computeQueuePriorityScore('2nd Year', false), 20);
+
+      const queue = await seatsApi.getPriorityQueue('CSE');
+      assert.equal(queue.length, 2);
+      assert.equal(queue[0].studentName, 'Senior Exam');
+      assert.equal(queue[0].rank, 1);
+      assert.equal(queue[1].rank, 2);
+
+      await seatsApi.bookSeat('CSE-S02', { studentId: 'S3', studentName: 'Aarav' });
+      assert.equal(calls[1].url, 'http://localhost:5000/api/seats/CSE-S02/occupy');
+      assert.equal(calls[1].method, 'PUT');
+
+      await seatsApi.autoAllocateSeat('CSE-S01');
+      assert.equal(calls[2].url, 'http://localhost:5000/api/seats/CSE-S01/release');
+      assert.equal(calls[2].method, 'PUT');
+
+      await seatsApi.joinSeatQueue('CSE-S01', { year: '3rd Year', hasExamSoon: true });
+      assert.equal(calls[3].url, 'http://localhost:5000/api/seats/CSE-S01/queue');
+      assert.equal(calls[3].method, 'POST');
+
+      await seatsApi.leaveSeatQueue('CSE-S01', 'S2');
+      assert.equal(calls[4].url, 'http://localhost:5000/api/seats/CSE-S01/queue/S2');
+      assert.equal(calls[4].method, 'DELETE');
+    } finally {
+      globalThis.fetch = origFetch;
+      globalThis.sessionStorage = origSessionStorage;
+    }
+  });
+
   test('client clears smartlibToken on 401 and surfaces network errors as ApiError status 0', async () => {
     const origFetch = globalThis.fetch;
     const origSessionStorage = globalThis.sessionStorage;

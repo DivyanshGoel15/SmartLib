@@ -71,7 +71,8 @@ app.get('/', (req, res) => {
       exams: '/api/exams',
       users: '/api/users',
       resources: '/api/resources',
-      reservations: '/api/reservations'
+      reservations: '/api/reservations',
+      seats: '/api/seats'
     }
   });
 });
