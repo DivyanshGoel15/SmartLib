@@ -588,4 +588,32 @@ describe('E2E: SmartLib End-to-End HTTP User Journeys', () => {
     assert.equal(adminRelease.status, 200);
     assert.equal(adminRelease.json.seat.status, 'available');
   });
+
+  test('6. Student seat occupation appears in /api/seats for the authenticated student', async () => {
+    const occRes = await injectRequest(app, {
+      method: 'PUT',
+      url: '/api/seats/CSE-S01/occupy',
+      headers: { Authorization: `Bearer ${secondStudentToken}` },
+      body: {}
+    });
+    assert.equal(occRes.status, 200);
+
+    const seatsRes = await injectRequest(app, {
+      method: 'GET',
+      url: '/api/seats',
+      headers: { Authorization: `Bearer ${secondStudentToken}` }
+    });
+    assert.equal(seatsRes.status, 200);
+    const occupied = seatsRes.json.find(s => s.seatCode === 'CSE-S01');
+    assert.ok(occupied);
+    assert.equal(occupied.status, 'occupied');
+    assert.equal(occupied.currentOccupant.studentId, String(secondStudentId));
+
+    const relRes = await injectRequest(app, {
+      method: 'PUT',
+      url: '/api/seats/CSE-S01/release',
+      headers: { Authorization: `Bearer ${secondStudentToken}` }
+    });
+    assert.equal(relRes.status, 200);
+  });
 });

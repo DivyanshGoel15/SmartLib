@@ -9,9 +9,11 @@ export default function ReservationsList({
   returningId = null,
   cancellingId = null,
   deletingId = null,
+  releasingSeatCode = null,
   onReturn = null,
   onCancel = null,
   onDelete = null,
+  onReleaseSeat = null,
   emptyTitle = 'No reservations found',
   emptyDescription = 'Reserve a book or equipment item from the resource catalog to see it here.'
 }) {
@@ -27,16 +29,19 @@ export default function ReservationsList({
     <div className="reservation-grid">
       {reservations.map(reservation => {
         const reservationId = reservation.customId || reservation.id || reservation._id;
+        const isSeat = reservation.itemKind === 'seat';
         return (
           <ReservationCard
-            key={reservation._id || reservationId}
+            key={isSeat ? `seat-${reservation.seatCode}` : reservation._id || reservationId}
             reservation={reservation}
-            isBusyReturning={returningId === reservationId}
-            isBusyCancelling={cancellingId === reservationId}
-            isBusyDeleting={deletingId === reservationId}
+            isBusyReturning={!isSeat && returningId === reservationId}
+            isBusyCancelling={!isSeat && cancellingId === reservationId}
+            isBusyDeleting={!isSeat && deletingId === reservationId}
+            isBusyReleasing={isSeat && releasingSeatCode === reservation.seatCode}
             onReturn={onReturn}
             onCancel={onCancel}
             onDelete={onDelete}
+            onReleaseSeat={onReleaseSeat}
           />
         );
       })}

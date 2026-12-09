@@ -135,11 +135,6 @@ export default function LoginPage() {
               {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </Button>
           </form>
-
-          <p className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-500">
-            Your session token is stored in browser session storage for the
-            active session only.
-          </p>
         </Card>
       </div>
     </div>
