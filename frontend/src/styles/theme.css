@@ -1,46 +1,48 @@
 :root {
-  /* Core SmartLib Design Tokens */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-secondary: #475569;
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-text: #0f172a;
-  --color-muted: #64748b;
-  --color-border: #e2e8f0;
-  --color-success: #16a34a;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
+  /* Original SmartLib Academic Palette */
+  --color-primary: #171614;
+  --color-primary-hover: #5a4636;
+  --color-secondary: #5a4636;
+  --color-accent: #b59a68;
+  --color-background: #f3efe7;
+  --color-surface: #faf8f3;
+  --color-text: #211f1c;
+  --color-muted: #746b61;
+  --color-border: rgba(23, 22, 20, 0.14);
+  --color-success: #526c58;
+  --color-warning: #b59a68;
+  --color-danger: #9a514b;
 
   /* Radii & Spacing */
-  --radius-card: 0.75rem;
-  --radius-button: 0.5rem;
-  --radius-input: 0.5rem;
+  --radius-card: 0.25rem;
+  --radius-button: 0.125rem;
+  --radius-input: 0.125rem;
   --space-section: 2rem;
   --space-card: 1.5rem;
 
   /* Typography */
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "DM Sans", Arial, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
 
-  /* Compatibility aliases for existing feature stylesheets */
-  --cream: #f8fafc;
-  --cream-light: #ffffff;
-  --light: #ffffff;
-  --white: #ffffff;
-  --charcoal: #0f172a;
-  --charcoal-soft: #1e293b;
-  --brown: #2563eb;
-  --brown-light: #475569;
-  --gold: #2563eb;
-  --text-dark: #0f172a;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --muted: #64748b;
-  --border-dark: #e2e8f0;
-  --border: #e2e8f0;
-  --border-light: rgba(255, 255, 255, 0.16);
-  --danger: #dc2626;
-  --success: #16a34a;
-  --serif: var(--font-sans);
-  --sans: var(--font-sans);
+  /* Original SmartLib CSS Variables */
+  --cream: #f3efe7;
+  --cream-light: #faf8f3;
+  --light: #faf8f3;
+  --white: #fffdf9;
+  --charcoal: #171614;
+  --charcoal-soft: #24211e;
+  --brown: #5a4636;
+  --brown-light: #8c7763;
+  --gold: #b59a68;
+  --text-dark: #211f1c;
+  --text: #211f1c;
+  --text-muted: #746b61;
+  --muted: #746b61;
+  --border-dark: rgba(23, 22, 20, 0.14);
+  --border: rgba(23, 22, 20, 0.14);
+  --border-light: rgba(243, 239, 231, 0.18);
+  --danger: #9a514b;
+  --success: #526c58;
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", Arial, sans-serif;
 }

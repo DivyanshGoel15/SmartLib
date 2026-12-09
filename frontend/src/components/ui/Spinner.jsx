@@ -16,7 +16,7 @@ export default function Spinner({ size = 'md', className = '' }) {
 
   return (
     <Loader2
-      className={`animate-spin text-blue-600 ${sizes[size] || sizes.md} ${className}`}
+      className={`animate-spin text-[#5a4636] ${sizes[size] || sizes.md} ${className}`}
       aria-hidden="true"
     />
   );

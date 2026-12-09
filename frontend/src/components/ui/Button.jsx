@@ -2,15 +2,17 @@ import { Loader2 } from 'lucide-react';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-blue-600 text-white hover:bg-blue-700 border border-transparent focus-visible:ring-blue-500',
+    'bg-[#171614] text-[#f3efe7] hover:bg-[#5a4636] border border-transparent focus-visible:ring-[#b59a68]',
+  cream:
+    'bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68] border border-transparent focus-visible:ring-[#b59a68]',
   secondary:
-    'bg-slate-600 text-white hover:bg-slate-700 border border-transparent focus-visible:ring-slate-500',
+    'bg-[#5a4636] text-[#f3efe7] hover:bg-[#171614] border border-transparent focus-visible:ring-[#b59a68]',
   outline:
-    'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 focus-visible:ring-blue-500',
+    'bg-[#faf8f3] text-[#211f1c] border border-[rgba(23,22,20,0.2)] hover:border-[#5a4636] hover:bg-[#f3efe7] focus-visible:ring-[#b59a68]',
   ghost:
-    'bg-transparent text-slate-700 hover:bg-slate-100 border border-transparent focus-visible:ring-slate-400',
+    'bg-transparent text-[#211f1c] hover:bg-[rgba(90,70,54,0.08)] border border-transparent focus-visible:ring-[#b59a68]',
   danger:
-    'bg-red-600 text-white hover:bg-red-700 border border-transparent focus-visible:ring-red-500',
+    'bg-[#9a514b] text-[#fffdf9] hover:bg-[#7c342c] border border-transparent focus-visible:ring-[#9a514b]',
 };
 
 const SIZE_CLASSES = {

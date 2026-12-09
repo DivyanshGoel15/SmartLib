@@ -17,14 +17,14 @@ export default function Card({
 }) {
   return (
     <div
-      className={`rounded-xl border border-slate-200 bg-white ${className}`}
+      className={`rounded border border-[rgba(23,22,20,0.14)] bg-[#faf8f3] ${className}`}
     >
       {header && (
-        <div className="border-b border-slate-200 px-6 py-4">{header}</div>
+        <div className="border-b border-[rgba(23,22,20,0.14)] px-6 py-4">{header}</div>
       )}
       <div className={padded ? 'p-6' : ''}>{children}</div>
       {footer && (
-        <div className="border-t border-slate-200 bg-slate-50 px-6 py-3.5 rounded-b-xl">
+        <div className="border-t border-[rgba(23,22,20,0.14)] bg-[#f3efe7] px-6 py-3.5">
           {footer}
         </div>
       )}

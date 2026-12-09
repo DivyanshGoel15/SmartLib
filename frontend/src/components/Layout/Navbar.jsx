@@ -28,7 +28,7 @@ export default function Navbar({ sidebarOpen = false, onToggleSidebar }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[rgba(243,239,231,0.15)] bg-[#171614] px-4 text-[#f3efe7] sm:px-6">
       <div className="flex items-center gap-3">
         {typeof onToggleSidebar === 'function' && (
           <button
@@ -36,7 +36,7 @@ export default function Navbar({ sidebarOpen = false, onToggleSidebar }) {
             onClick={onToggleSidebar}
             aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={sidebarOpen}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            className="rounded p-2 text-[#f3efe7] hover:bg-[#24211e] lg:hidden"
           >
             {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -44,24 +44,31 @@ export default function Navbar({ sidebarOpen = false, onToggleSidebar }) {
 
         <Link
           to={getRoleHomePath(role)}
-          className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900"
+          className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.22em] text-[#f3efe7] uppercase"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+          <span className="flex h-8 w-8 items-center justify-center border border-[#b59a68] text-[#b59a68]">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span>SmartLib</span>
+          <span>SMARTLIB</span>
         </Link>
       </div>
 
       <div className="flex items-center gap-3">
         <div className="hidden items-center gap-2 sm:flex">
-          <span className="text-sm font-medium text-slate-700">
+          <span className="text-sm font-medium text-[#f3efe7]">
             {user?.name || 'User'}
           </span>
-          <Badge variant="info">{formatRoleLabel(role)}</Badge>
+          <Badge variant="info" className="border-[rgba(181,154,104,0.45)] bg-transparent text-[#b59a68]">
+            {formatRoleLabel(role)}
+          </Badge>
         </div>
 
-        <Button variant="outline" size="sm" onClick={handleLogout}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleLogout}
+          className="border-[rgba(243,239,231,0.3)] bg-transparent text-[#f3efe7] hover:border-[#b59a68] hover:bg-transparent hover:text-[#b59a68]"
+        >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Logout</span>
         </Button>
