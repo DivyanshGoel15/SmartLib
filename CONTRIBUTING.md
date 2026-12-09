@@ -17,12 +17,16 @@ SmartLib/
 │   └── utils/           # JWT signing/verification, CORS config, academic years, regex escaping
 ├── frontend/
 │   └── src/
-│       ├── api/         # Centralized fetch client (client.js) and domain API modules
-│       ├── components/  # Shared layout (AppLayout) and common UI states (Loader, ErrorMessage, etc.)
+│       ├── api/         # Centralized Axios client (client.js) and domain API modules
+│       ├── app/         # App.jsx, providers.jsx, routes.jsx
+│       ├── components/  # ui/, feedback/, layout/ (DashboardLayout, etc.), and common/ compatibility wrappers
 │       ├── constants/   # Shared academic departments and years (library.js)
-│       ├── context/     # AuthContext (sessionStorage smartlibToken + /api/auth/me)
+│       ├── context/     # AuthContext.jsx (sessionStorage smartlibToken + /api/auth/me)
 │       ├── features/    # Feature modules (auth, student-portal, admin-portal, faculty-portal, seats, resources, reservations)
-│       └── pages/       # Thin page wrappers composed into feature route slots
+│       ├── hooks/       # useAuth.js, useApi.js
+│       ├── pages/       # Route pages (public/, student/, resources/, reservations/, NotFoundPage)
+│       ├── styles/      # index.css (Tailwind v4), theme.css (CSS design tokens)
+│       └── utils/       # constants.js, errorHandler.js, formatters.js
 └── tests/               # Root-level frontend, backend, integration, and e2e test suites
 ```
 
@@ -39,7 +43,7 @@ SmartLib/
    - Validate all string/integer/date inputs on the backend before querying MongoDB.
    - Use conditional atomic Mongoose updates (`findOneAndUpdate`) for inventory claims, returns, and seat queue handoffs.
 4. **React Components & State**:
-   - Keep feature workflows inside `frontend/src/features/<feature>/` and reuse shared components from `frontend/src/components/common/`.
+   - Keep feature workflows inside `frontend/src/features/<feature>/` and reuse shared UI/feedback/layout components from `frontend/src/components/ui/`, `frontend/src/components/feedback/`, `frontend/src/components/layout/`, and `frontend/src/components/common/`.
    - Handle initial loading, refresh loading, empty states, `401` expiry, and API/network errors with retry actions.
    - Do not put state variables inside `useCallback` dependencies if doing so triggers duplicate fetches after initial load; prefer refs for load tracking.
 
