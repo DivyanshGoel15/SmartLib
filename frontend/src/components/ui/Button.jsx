@@ -3,6 +3,8 @@ import { Loader2 } from 'lucide-react';
 const VARIANT_CLASSES = {
   primary:
     'bg-[#171614] text-[#f3efe7] hover:bg-[#5a4636] border border-transparent focus-visible:ring-[#b59a68]',
+  cream:
+    'bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68] border border-transparent focus-visible:ring-[#b59a68]',
   secondary:
     'bg-[#5a4636] text-[#f3efe7] hover:bg-[#171614] border border-transparent focus-visible:ring-[#b59a68]',
   outline:

@@ -59,7 +59,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-2.5">
             {isAuthenticated ? (
               <Link to={dashboardPath}>
-                <Button size="sm" className="bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68]">
+                <Button variant="cream" size="sm">
                   Open Workspace
                 </Button>
               </Link>
@@ -75,7 +75,7 @@ export default function LandingPage() {
                   </Button>
                 </Link>
                 <Link to="/signup">
-                  <Button size="sm" className="bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68]">
+                  <Button variant="cream" size="sm">
                     Get Started
                   </Button>
                 </Link>
@@ -100,7 +100,7 @@ export default function LandingPage() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to={isAuthenticated ? dashboardPath : '/signup'}>
-                <Button size="lg" className="bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68]">
+                <Button variant="cream" size="lg">
                   {isAuthenticated ? 'Go to Workspace' : 'Get Started'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
@@ -148,10 +148,10 @@ export default function LandingPage() {
         <section id="features" className="border-t border-slate-200 bg-white py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="mb-10 max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#5a4636]">
                 The SmartLib Experience
               </p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              <h2 className="mt-2 font-['Playfair_Display',Georgia,serif] text-2xl font-normal tracking-tight text-[#211f1c] sm:text-3xl">
                 Built around your academic needs.
               </h2>
             </div>
@@ -162,7 +162,7 @@ export default function LandingPage() {
                 return (
                   <Card key={feature.number}>
                     <div className="mb-4 flex items-center justify-between">
-                      <span className="rounded-lg bg-blue-50 p-2 text-blue-600">
+                      <span className="rounded bg-[rgba(181,154,104,0.16)] p-2 text-[#5a4636]">
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
                       <span className="text-xs font-semibold text-slate-400">

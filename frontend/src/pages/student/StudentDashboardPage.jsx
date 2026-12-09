@@ -317,11 +317,11 @@ export default function StudentDashboardPage() {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 p-3.5 transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+                  className="flex items-start justify-between gap-3 rounded border border-[rgba(23,22,20,0.14)] p-3.5 transition-colors hover:border-[#8c7763] hover:bg-[#f3efe7]"
                 >
                   <div className="flex items-start gap-3">
                     <Icon
-                      className="mt-0.5 h-4 w-4 shrink-0 text-blue-600"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#5a4636]"
                       aria-hidden="true"
                     />
                     <div>
@@ -393,7 +393,7 @@ export default function StudentDashboardPage() {
           header={
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                <Activity className="h-4 w-4 text-[#5a4636]" aria-hidden="true" />
                 <h2 className="text-base font-semibold text-slate-900">
                   Library Service Health
                 </h2>

@@ -45,10 +45,10 @@ export default function Select({
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${
+        className={`w-full rounded border bg-[#fffdf9] px-3 py-2 text-sm text-[#211f1c] focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-[#f3efe7] disabled:text-[#746b61] ${
           error
-            ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
-            : 'border-slate-300 focus:border-blue-500 focus:ring-blue-100'
+            ? 'border-[#9a514b] focus:border-[#9a514b] focus:ring-[rgba(154,81,75,0.15)]'
+            : 'border-[rgba(23,22,20,0.16)] focus:border-[#8c7763] focus:ring-[rgba(90,70,54,0.12)]'
         } ${className}`}
         {...rest}
       >
