@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../../components/common/ProtectedRoute';
-import SeatMapPage from './SeatMapPage';
+import SeatsPage from '../../pages/seats/SeatsPage';
 
 export const SEATS_ALLOWED_ROLES = [
   'student',
@@ -13,7 +13,7 @@ export default function SeatsRoutes() {
   return (
     <Routes>
       <Route element={<ProtectedRoute allowedRoles={SEATS_ALLOWED_ROLES} />}>
-        <Route index element={<SeatMapPage />} />
+        <Route index element={<SeatsPage />} />
         <Route path="*" element={<Navigate to="/seats" replace />} />
       </Route>
     </Routes>
