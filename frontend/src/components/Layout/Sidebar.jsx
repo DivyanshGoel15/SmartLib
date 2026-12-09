@@ -62,7 +62,7 @@ export default function Sidebar({ isOpen = false, onClose }) {
 
       <aside
         aria-label="Sidebar navigation"
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform border-r border-slate-200 bg-white pt-4 transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 transform border-r border-[rgba(23,22,20,0.14)] bg-[#faf8f3] pt-4 transition-transform duration-200 lg:static lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -75,10 +75,10 @@ export default function Sidebar({ isOpen = false, onClose }) {
                 to={item.to}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 rounded px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-[#171614] text-[#f3efe7]'
+                      : 'text-[#5a4636] hover:bg-[#f3efe7] hover:text-[#171614]'
                   }`
                 }
               >

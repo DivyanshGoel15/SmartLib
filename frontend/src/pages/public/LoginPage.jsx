@@ -70,24 +70,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6">
+    <div className="flex min-h-screen flex-col justify-center bg-[#f3efe7] px-4 py-12 sm:px-6">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 text-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900"
+            className="inline-flex items-center gap-2 text-sm font-semibold tracking-[0.2em] text-[#171614]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <span className="flex h-9 w-9 items-center justify-center bg-[#171614] text-[#b59a68]">
               <BookOpen className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span>SmartLib</span>
+            <span>SMARTLIB</span>
           </Link>
-          <h1 className="mt-4 text-2xl font-semibold text-slate-900">
+          <h1 className="mt-4 font-['Playfair_Display',Georgia,serif] text-2xl font-normal text-[#211f1c]">
             Sign in to your account
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#746b61]">
             New to SmartLib?{' '}
-            <Link to="/signup" className="font-medium text-blue-600 hover:underline">
+            <Link to="/signup" className="font-medium text-[#5a4636] hover:underline">
               Create an account
             </Link>
           </p>

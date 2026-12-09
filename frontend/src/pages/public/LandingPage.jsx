@@ -37,21 +37,21 @@ export default function LandingPage() {
   const dashboardPath = getRoleHomePath(role);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#f3efe7] text-[#211f1c]">
+      <header className="sticky top-0 z-30 border-b border-[rgba(243,239,231,0.15)] bg-[#171614] text-[#f3efe7]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 font-semibold text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+          <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.22em] text-[#f3efe7]">
+            <span className="flex h-8 w-8 items-center justify-center border border-[#b59a68] text-[#b59a68]">
               <BookOpen className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span>SmartLib</span>
+            <span>SMARTLIB</span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <a href="#about" className="hover:text-slate-900">
+          <nav className="hidden items-center gap-6 text-xs font-medium text-[rgba(243,239,231,0.72)] md:flex">
+            <a href="#about" className="hover:text-[#f3efe7]">
               About
             </a>
-            <a href="#features" className="hover:text-slate-900">
+            <a href="#features" className="hover:text-[#f3efe7]">
               Features
             </a>
           </nav>
@@ -59,17 +59,25 @@ export default function LandingPage() {
           <div className="flex items-center gap-2.5">
             {isAuthenticated ? (
               <Link to={dashboardPath}>
-                <Button size="sm">Open Workspace</Button>
+                <Button size="sm" className="bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68]">
+                  Open Workspace
+                </Button>
               </Link>
             ) : (
               <>
                 <Link to="/login">
-                  <Button variant="ghost" size="sm">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-[rgba(243,239,231,0.35)] bg-transparent text-[#f3efe7] hover:border-[#b59a68] hover:bg-transparent hover:text-[#b59a68]"
+                  >
                     Login
                   </Button>
                 </Link>
                 <Link to="/signup">
-                  <Button size="sm">Get Started</Button>
+                  <Button size="sm" className="bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68]">
+                    Get Started
+                  </Button>
                 </Link>
               </>
             )}
@@ -78,28 +86,32 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="border-b border-slate-200 bg-white">
+        <section className="border-b border-[rgba(243,239,231,0.15)] bg-[#171614] text-[#f3efe7]">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#b59a68]">
               Smart Library Experience
             </p>
-            <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+            <h1 className="mt-3 max-w-3xl font-['Playfair_Display',Georgia,serif] text-3xl font-normal tracking-tight text-[#f3efe7] sm:text-5xl">
               Your space to think, study, and achieve.
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[rgba(243,239,231,0.68)]">
               A smarter university library experience designed to make studying,
               reserving seats, and accessing academic resources simpler.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to={isAuthenticated ? dashboardPath : '/signup'}>
-                <Button size="lg">
+                <Button size="lg" className="bg-[#f3efe7] text-[#171614] hover:bg-[#b59a68]">
                   {isAuthenticated ? 'Go to Workspace' : 'Get Started'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
               {!isAuthenticated && (
                 <Link to="/login">
-                  <Button variant="outline" size="lg">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="border-[rgba(243,239,231,0.35)] bg-transparent text-[#f3efe7] hover:border-[#b59a68] hover:bg-transparent hover:text-[#b59a68]"
+                  >
                     Sign In
                   </Button>
                 </Link>
@@ -111,14 +123,14 @@ export default function LandingPage() {
         <section id="about" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="grid gap-8 md:grid-cols-2 md:items-start">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#5a4636]">
                 01 / About SmartLib
               </p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              <h2 className="mt-2 font-['Playfair_Display',Georgia,serif] text-2xl font-normal tracking-tight text-[#211f1c] sm:text-3xl">
                 More than a library. A smarter way to study.
               </h2>
             </div>
-            <div className="space-y-4 text-sm leading-relaxed text-slate-600">
+            <div className="space-y-4 text-sm leading-relaxed text-[#746b61]">
               <p>
                 SmartLib brings the university library experience into one
                 organised platform for students, faculty, and library

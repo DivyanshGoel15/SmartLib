@@ -238,8 +238,8 @@ export default function StudentDashboardPage() {
             header={
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-blue-600" aria-hidden="true" />
-                  <h2 className="text-lg font-semibold text-slate-900">
+                  <GraduationCap className="h-5 w-5 text-[#5a4636]" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold text-[#211f1c]">
                     Department Examination Status
                   </h2>
                 </div>
