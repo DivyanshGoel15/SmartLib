@@ -47,7 +47,12 @@ const resourceSchema = new mongoose.Schema(
         },
         {
           validator: function (val) {
-            return val <= this.totalQuantity;
+            const update = typeof this.getUpdate === 'function' ? this.getUpdate() : null;
+            const total = update
+              ? (update.$set?.totalQuantity ?? update.totalQuantity)
+              : this.totalQuantity;
+            if (total === undefined) return true;
+            return val <= total;
           },
           message: 'Available quantity cannot exceed total quantity'
         }
