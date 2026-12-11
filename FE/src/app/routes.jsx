@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import ComingSoon from '../components/common/ComingSoon';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import LoadingState from '../components/feedback/LoadingState';
-import DashboardLayout from '../components/Layout/DashboardLayout';
+import DashboardLayout from '../components/layout/DashboardLayout';
 import NotFoundPage from '../pages/NotFoundPage';
 import LandingPage from '../pages/public/LandingPage';
 import LoginPage from '../pages/public/LoginPage';

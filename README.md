@@ -6,8 +6,9 @@ SmartLib is a full-stack university library management platform built with **Rea
 
 ## Architecture Overview
 
-- **Frontend (`frontend/`):** React 18 SPA powered by Vite 5, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v6, Axios (`src/api/client.js`), Lucide React icons, Sonner toasts, and `react-error-boundary`.
-- **Backend (`backend/`):** Express REST API with Mongoose ODM, HMAC-SHA256 JWT authentication (`utils/authTokens.js`), role-based middleware (`authenticate`, `requireRole`), and explicit CORS allowlisting (`utils/corsConfig.js`).
+- **Frontend (`FE/`):** React 18 SPA powered by Vite 5, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v6, Axios (`src/api/client.js`), Lucide React icons, Sonner toasts, and `react-error-boundary`.
+- **Backend (`CE2/`):** Express REST API with Mongoose ODM, HMAC-SHA256 JWT authentication (`utils/authTokens.js`), role-based middleware (`authenticate`, `requireRole`), and explicit CORS allowlisting (`utils/corsConfig.js`).
+- **Legacy (`CE1/`):** Initial vanilla HTML/CSS/JS + backend evaluation build.
 
 ### Authentication Flowchart
 
@@ -41,7 +42,8 @@ React AuthContext (src/context/AuthContext.jsx)
 
 ```text
 SmartLib/
-├── backend/
+├── CE1/                 # First evaluation project (vanilla HTML/CSS/JS + backend)
+├── CE2/                 # Express + Mongoose backend (MVC)
 │   ├── config/          # MongoDB connection & status helpers
 │   ├── controllers/     # Auth, Exam, User, Resource, Reservation, Seat controllers
 │   ├── middleware/      # JWT authenticate, requireRole, centralized errorHandler
@@ -49,15 +51,15 @@ SmartLib/
 │   ├── routes/          # Express route definitions
 │   ├── utils/           # authTokens, corsConfig, academicYears, regex
 │   └── server.js        # Express app entry & CORS setup
-├── frontend/
+├── FE/                  # React + Vite + Tailwind CSS v4 frontend
 │   ├── src/
 │   │   ├── api/         # Axios client.js & domain API modules
 │   │   ├── app/         # App.jsx, providers.jsx (ErrorBoundary + Router + Auth + Toast), routes.jsx
 │   │   ├── components/
-│   │   │   ├── ui/      # Button, Input, Select, Card, Modal, Badge, Table, Tabs, Spinner, Skeleton
+│   │   │   ├── ui/      # Button, Input, Select, Card, Modal, Badge, Table, Spinner
 │   │   │   ├── feedback/# ErrorState, EmptyState, LoadingState, Toast
-│   │   │   ├── Layout/  # Navbar, Sidebar, PageHeader, PageContainer, DashboardLayout
-│   │   │   └── common/  # ProtectedRoute, ComingSoon, and legacy compatibility wrappers
+│   │   │   ├── layout/  # Navbar, Sidebar, PageHeader, PageContainer, DashboardLayout
+│   │   │   └── common/  # ProtectedRoute, ComingSoon, and shared feature helpers
 │   │   ├── constants/   # library.js (shared academic departments and years)
 │   │   ├── context/     # AuthContext.jsx
 │   │   ├── features/    # Feature modules (admin-portal, faculty-portal, seats, resources, reservations)

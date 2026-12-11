@@ -1,4 +1,4 @@
-import Skeleton from './Skeleton';
+import LoadingState from '../feedback/LoadingState';
 
 /**
  * Reusable responsive Table component with loading and empty states.
@@ -19,8 +19,8 @@ export default function Table({
 }) {
   if (loading) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <Skeleton lines={4} />
+      <div className="rounded border border-[rgba(23,22,20,0.14)] bg-[#faf8f3]">
+        <LoadingState message="Loading table..." />
       </div>
     );
   }

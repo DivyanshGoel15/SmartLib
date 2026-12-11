@@ -11,6 +11,7 @@
     "start": "cd CE2 && npm start",
     "test": "cd CE2 && npm test",
     "test:frontend": "cd FE && node --test tests/apiClientAndModules.test.mjs tests/reservationUtils.test.mjs",
-    "test:all": "npm run test && npm run test:frontend"
+    "test:root": "node --test tests/backend/*.test.cjs tests/frontend/*.test.mjs tests/integration/*.test.cjs tests/e2e/*.test.cjs",
+    "test:all": "npm run test && npm run test:frontend && npm run test:root"
   }
 }

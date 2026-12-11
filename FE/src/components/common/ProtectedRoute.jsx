@@ -1,10 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { getRoleHomePath, isRoleAllowed, useAuth } from '../../context/AuthContext';
-import Loader from './Loader';
+import LoadingState from '../feedback/LoadingState';
 
 /**
  * Guards routes requiring authentication and (optionally) specific roles.
- * - While auth restoration is in progress: renders Loader (no flash-redirect).
+ * - While auth restoration is in progress: renders LoadingState (no flash-redirect).
  * - Unauthenticated: redirects to /login preserving intended location in state.from.
  * - Wrong role: redirects to the user's own role home (/student, /faculty, or /admin).
  */
@@ -13,7 +13,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   const location = useLocation();
 
   if (loading) {
-    return <Loader message="Restoring your SmartLib session..." fullScreen />;
+    return <LoadingState message="Restoring your SmartLib session..." fullScreen />;
   }
 
   if (!isAuthenticated) {
